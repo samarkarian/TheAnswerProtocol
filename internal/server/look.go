@@ -6,7 +6,7 @@ import (
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
-func Look(gameServer *GameServer, currentRoom string, command protocol.Command, registry *Registry) (string, error) {
+func Look(gameServer *GameServer, currentRoom string, command protocol.Command) (string, error) {
 
 	dataRoom, ok := gameServer.Game.Room(currentRoom)
 	if !ok {
@@ -23,9 +23,15 @@ func Look(gameServer *GameServer, currentRoom string, command protocol.Command, 
 		Description: dataRoom.Description,
 		Exits:       dataRoom.Exits,
 	}
+
+	players := []string{}
+	for _, player := range gameServer.Registry.getPlayersInRoom(currentRoom) {
+		players = append(players, player.name)
+	}
+
 	lookResponse := protocol.LookResponse{
 		Room:    lookRoom,
-		Players: registry.getPlayersInRoom(currentRoom),
+		Players: players,
 		Items:   dataRoom.Items,
 		NPCs:    dataRoom.NPCs,
 	}

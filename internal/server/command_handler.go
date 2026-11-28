@@ -19,9 +19,10 @@ func requireAuthentication(command protocol.Command, player *Player) bool {
 	return true
 }
 
-func HandleConnection(player *Player, registry *Registry, gameServer *GameServer) {
+func HandleConnection(player *Player, gameServer *GameServer) {
 
 	defer func() {
+		LeaveRoom(player, gameServer)
 		if err := player.conn.Close(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
@@ -29,7 +30,7 @@ func HandleConnection(player *Player, registry *Registry, gameServer *GameServer
 
 	defer func() {
 		if player.name != "" {
-			registry.Remove(player.name)
+			gameServer.Registry.Remove(player.name)
 		}
 	}()
 
@@ -47,11 +48,11 @@ func HandleConnection(player *Player, registry *Registry, gameServer *GameServer
 		}
 		switch command.Name {
 		case protocol.CmdConnect:
-			if closeConn := Connect(player, command, registry); closeConn {
+			if closeConn := Connect(player, command, gameServer); closeConn {
 				return
 			}
 		case protocol.CmdLook:
-			response, err := Look(gameServer, player.currentRoom, command, registry)
+			response, err := Look(gameServer, player.currentRoom, command)
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				response = protocol.FormatErr(protocol.ErrSendFailed)
@@ -62,10 +63,16 @@ func HandleConnection(player *Player, registry *Registry, gameServer *GameServer
 				return
 			}
 		case protocol.CmdMove:
-			response, err := Move(gameServer, command, player, registry)
+			response, previousRoom, err := Move(gameServer, command, player)
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				response = protocol.FormatErr(protocol.ErrSendFailed)
+			}
+			if previousRoom != player.currentRoom {
+				err = notifyRoomChange(gameServer, player, previousRoom)
+				if err != nil {
+					fmt.Fprintln(os.Stderr, err)
+				}
 			}
 			_, err = fmt.Fprint(player.conn, response)
 			if err != nil {

@@ -8,9 +8,8 @@ type Player struct {
 	currentRoom string
 }
 
-func NewPlayer(conn net.Conn, startRoom string) *Player {
+func NewPlayer(conn net.Conn) *Player {
 	return &Player{
-		conn:        conn,
-		currentRoom: startRoom,
+		conn: conn,
 	}
 }

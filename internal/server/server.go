@@ -10,7 +10,8 @@ import (
 )
 
 type GameServer struct {
-	Game *world.World
+	Game     *world.World
+	Registry *Registry
 }
 
 func LoadGameData() (*world.World, error) {
@@ -35,7 +36,8 @@ func Start() error {
 		return err
 	}
 	gameServer := GameServer{
-		Game: game,
+		Game:     game,
+		Registry: NewRegistry(),
 	}
 
 	ln, err := net.Listen("tcp", "0.0.0.0:4243")
@@ -43,7 +45,6 @@ func Start() error {
 		return err
 	}
 
-	registry := NewRegistry()
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
@@ -64,6 +65,6 @@ func Start() error {
 		if _, err := fmt.Fprint(conn, s); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
-		go HandleConnection(NewPlayer(conn, gameServer.Game.Spawn), registry, &gameServer)
+		go HandleConnection(NewPlayer(conn), &gameServer)
 	}
 }

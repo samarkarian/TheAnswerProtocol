@@ -38,15 +38,15 @@ func (registry *Registry) Remove(name string) {
 
 }
 
-func (registry *Registry) getPlayersInRoom(currentRoom string) []string {
+func (registry *Registry) getPlayersInRoom(currentRoom string) []*Player {
 
 	registry.mu.Lock()
 	defer registry.mu.Unlock()
 
-	players := []string{}
-	for k, v := range registry.players {
+	players := []*Player{}
+	for _, v := range registry.players {
 		if v.currentRoom == currentRoom {
-			players = append(players, k)
+			players = append(players, v)
 		}
 	}
 

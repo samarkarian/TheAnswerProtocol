@@ -3,42 +3,79 @@ package server
 import (
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/samarkarian/TheAnswerProtocol/internal/direction"
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
-func Move(gameServer *GameServer, command protocol.Command, player *Player, registry *Registry) (string, error) {
+func notifyRoomChange(gameServer *GameServer, player *Player, previousRoom string) error {
 
-	registry.mu.Lock()
-	defer registry.mu.Unlock()
+	for _, activeUser := range gameServer.Registry.getPlayersInRoom(player.currentRoom) {
+		if player.name != activeUser.name {
+			payload := fmt.Sprintf("ENTER %s", player.name)
+			response, err := protocol.FormatEvent("ROOM", "PRESENCE", payload)
+			if err != nil {
+				return err
+			}
+			_, err = fmt.Fprint(activeUser.conn, response)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+			}
+		}
+	}
 
-	dataRoom, ok := gameServer.Game.Room(player.currentRoom)
+	for _, activeUser := range gameServer.Registry.getPlayersInRoom(previousRoom) {
+		if player.name != activeUser.name {
+			payload := fmt.Sprintf("LEAVE %s", player.name)
+			response, err := protocol.FormatEvent("ROOM", "PRESENCE", payload)
+			if err != nil {
+				return err
+			}
+			_, err = fmt.Fprint(activeUser.conn, response)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+			}
+		}
+	}
+
+	return nil
+}
+
+func Move(gameServer *GameServer, command protocol.Command, player *Player) (string, string, error) {
+
+	gameServer.Registry.mu.Lock()
+	defer gameServer.Registry.mu.Unlock()
+
+	activeRoom := player.currentRoom
+
+	dataRoom, ok := gameServer.Game.Room(activeRoom)
 	if !ok {
-		return "", errors.New("room not found")
+		return "", activeRoom, errors.New("room not found")
 	}
 
 	if command.Args == "" {
-		return protocol.FormatErr(protocol.ErrBadRequest), nil
+		return protocol.FormatErr(protocol.ErrBadRequest), activeRoom, nil
 	}
 
 	dir, ok := direction.Parse(command.Args)
 	if !ok {
-		return protocol.FormatErr(protocol.ErrNoExit), nil
+		return protocol.FormatErr(protocol.ErrNoExit), activeRoom, nil
 	}
 
-	roomID, ok := dataRoom.Exits[dir]
+	nextRoom, ok := dataRoom.Exits[dir]
 	if !ok {
-		return protocol.FormatErr(protocol.ErrNoExit), nil
+		return protocol.FormatErr(protocol.ErrNoExit), activeRoom, nil
 	}
 
-	s := fmt.Sprintf("room=%s", roomID)
+	s := fmt.Sprintf("room=%s", nextRoom)
 	response, err := protocol.FormatOK(s)
 	if err != nil {
-		return "", err
+		return "", activeRoom, err
 	}
-	player.currentRoom = roomID
 
-	return response, nil
+	player.currentRoom = nextRoom
+
+	return response, activeRoom, nil
 
 }
