@@ -6,13 +6,13 @@ import (
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
-func Look(gameServer *GameServer, currentRoom string, command protocol.Command) (string, error) {
+func look(gameServer *GameServer, currentRoom string, commandArgs string) (string, error) {
 
 	dataRoom, ok := gameServer.Game.Room(currentRoom)
 	if !ok {
 		return "", errors.New("room not found")
 	}
-	ok = protocol.ParseNoArgs(command.Args)
+	ok = protocol.ParseNoArgs(commandArgs)
 	if !ok {
 		return protocol.FormatErr(protocol.ErrBadRequest), nil
 	}

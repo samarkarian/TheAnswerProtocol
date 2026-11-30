@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -8,50 +9,101 @@ import (
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
-func Connect(player *Player, command protocol.Command, gameServer *GameServer) bool {
+var (
+	ErrPlayerAlreadyConnected = errors.New("player already connected")
+	ErrInvalidUsername        = errors.New("invalid username")
+)
+
+func validateConnect(player *Player, commandArgs string) error {
 
 	if player.name != "" {
-		if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
-			return true
-		}
-		return false
+		return ErrPlayerAlreadyConnected
 	}
 
-	if err := protocol.ValidateUsername(command.Args); err != nil {
-		if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
-			return true
-		}
-		return false
+	if err := protocol.ValidateUsername(commandArgs); err != nil {
+		return ErrInvalidUsername
 	}
 
-	name := strings.ToLower(command.Args)
-	if err := gameServer.Registry.Add(name, player); err != nil {
-		fmt.Fprint(os.Stderr, err)
-		if _, writeErr := fmt.Fprint(player.conn, err); writeErr != nil {
-			return true
-		}
-		return false
+	return nil
+}
+
+func registerPlayer(player *Player, commandArgs string, gameServer *GameServer) error {
+
+	name := strings.ToLower(commandArgs)
+	if err := gameServer.Registry.add(name, player); err != nil {
+		return err
 	}
+
+	return nil
+}
+
+func initializePlayer(player *Player, gameServer *GameServer) {
 
 	gameServer.Registry.mu.Lock()
 	player.currentRoom = gameServer.Game.Spawn
 	gameServer.Registry.mu.Unlock()
-	err := notifyRoomChange(gameServer, player, "")
+
+}
+
+func sendConnectResponse(player *Player) error {
+
+	response, err := protocol.FormatOK(protocol.MsgConnected)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		return err
 	}
 
-	response, err := protocol.FormatOK("connected")
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrConnectionFailed)); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-		}
+	_, err = fmt.Fprint(player.conn, response)
+	return err
+}
+
+func notifyPlayerConnected(player *Player, gameServer *GameServer) error {
+
+	if err := notifyRoomChange(gameServer.Registry, player, ""); err != nil {
+		return err
+	}
+
+	if err := statsPlayers(gameServer.Registry); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func sendConnectError(player *Player, err error) bool {
+
+	errorCode := protocol.ErrBadRequest
+
+	if errors.Is(err, ErrNameAlreadyUsed) {
+		errorCode = protocol.ErrNameInUse
+	}
+
+	if _, err := fmt.Fprint(player.conn,
+		protocol.FormatErr(errorCode)); err != nil {
 		return true
 	}
 
-	if _, err := fmt.Fprint(player.conn, response); err != nil {
+	return false
+}
+
+func connect(player *Player, commandArgs string, gameServer *GameServer) bool {
+
+	if err := validateConnect(player, commandArgs); err != nil {
+		return sendConnectError(player, err)
+	}
+
+	if err := registerPlayer(player, commandArgs, gameServer); err != nil {
+		return sendConnectError(player, err)
+	}
+
+	initializePlayer(player, gameServer)
+
+	if err := sendConnectResponse(player); err != nil {
+		fmt.Fprintln(os.Stderr, err)
 		return true
+	}
+
+	if err := notifyPlayerConnected(player, gameServer); err != nil {
+		fmt.Fprintln(os.Stderr, err)
 	}
 
 	return false

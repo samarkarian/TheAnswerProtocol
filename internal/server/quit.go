@@ -7,21 +7,21 @@ import (
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
-func LeaveRoom(player *Player, gameServer *GameServer) {
+func leaveRoom(player *Player, registry *Registry) {
 
 	previousRoom := player.currentRoom
-	gameServer.Registry.mu.Lock()
+	registry.mu.Lock()
 	player.currentRoom = ""
-	gameServer.Registry.mu.Unlock()
-	err := notifyRoomChange(gameServer, player, previousRoom)
+	registry.mu.Unlock()
+	err := notifyRoomChange(registry, player, previousRoom)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 	}
 }
 
-func Quit(player *Player) {
+func quit(player *Player) {
 
-	response, err := protocol.FormatOK("bye")
+	response, err := protocol.FormatOK(protocol.MsgBye)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrSendFailed)); err != nil {

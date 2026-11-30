@@ -37,7 +37,7 @@ func Start() error {
 	}
 	gameServer := GameServer{
 		Game:     game,
-		Registry: NewRegistry(),
+		Registry: newRegistry(),
 	}
 
 	ln, err := net.Listen("tcp", "0.0.0.0:4243")
@@ -65,6 +65,6 @@ func Start() error {
 		if _, err := fmt.Fprint(conn, s); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
-		go HandleConnection(NewPlayer(conn), &gameServer)
+		go handleConnection(newPlayer(conn), &gameServer)
 	}
 }

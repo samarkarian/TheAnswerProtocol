@@ -3,39 +3,41 @@ package server
 import (
 	"errors"
 	"sync"
-
-	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
+
+var ErrNameAlreadyUsed = errors.New("name already used")
 
 type Registry struct {
 	mu      sync.Mutex
 	players map[string]*Player
 }
 
-func NewRegistry() *Registry {
+func newRegistry() *Registry {
 	return &Registry{
 		players: make(map[string]*Player),
 	}
 }
 
-func (registry *Registry) Add(name string, player *Player) error {
+func (registry *Registry) add(name string, player *Player) error {
 
 	registry.mu.Lock()
 	defer registry.mu.Unlock()
 	if _, ok := registry.players[name]; ok {
-		return errors.New(protocol.FormatErr(protocol.ErrNameInUse))
+		return ErrNameAlreadyUsed
 	}
 	player.name = name
 	registry.players[name] = player
+
 	return nil
 }
 
-func (registry *Registry) Remove(name string) {
+func (registry *Registry) remove(name string) error {
 
 	registry.mu.Lock()
 	defer registry.mu.Unlock()
 	delete(registry.players, name)
 
+	return nil
 }
 
 func (registry *Registry) getPlayersInRoom(currentRoom string) []*Player {
