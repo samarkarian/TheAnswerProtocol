@@ -14,16 +14,15 @@ type GameServer struct {
 	Registry *Registry
 }
 
-func LoadGameData() (*world.World, error) {
+func loadGameData() (*world.World, error) {
 
 	game, err := world.Load("data/world.json")
 	if err != nil {
 		return nil, err
 	}
 
-	err = game.Validate()
-	if err != nil {
-		return nil, err
+	if err := game.Validate(); err != nil {
+    	return nil, err
 	}
 
 	return game, nil
@@ -31,7 +30,7 @@ func LoadGameData() (*world.World, error) {
 
 func Start() error {
 
-	game, err := LoadGameData()
+	game, err := loadGameData()
 	if err != nil {
 		return err
 	}

@@ -17,9 +17,8 @@ func chat(cmdArgs string, player *Player, registry *Registry) {
 		return
 	}
 
-	_, err = fmt.Fprint(player.conn, protocol.KindOK+"\n")
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+	if _, err := fmt.Fprint(player.conn, protocol.KindOK + "\n"); err != nil {
+    	fmt.Fprintln(os.Stderr, err)
 	}
 
 	playerMsg := fmt.Sprintf("%s %s", player.name, message)
@@ -32,7 +31,7 @@ func chat(cmdArgs string, player *Player, registry *Registry) {
 
 	switch scope {
 	case protocol.ScopeGlobal:
-		targetPlayers = getAllPlayers(registry)
+		targetPlayers = getPlayers(registry)
 	case protocol.ScopeRoom:
 		targetPlayers = registry.getPlayersInRoom(player.currentRoom)
 	case protocol.ScopeGroup:
@@ -42,8 +41,7 @@ func chat(cmdArgs string, player *Player, registry *Registry) {
 	}
 
 	for _, targetPlayer := range targetPlayers {
-		_, err = fmt.Fprint(targetPlayer.conn, response)
-		if err != nil {
+		if _, err := fmt.Fprint(targetPlayer.conn, response); err != nil {
 			fmt.Fprint(os.Stderr, err)
 		}
 	}
