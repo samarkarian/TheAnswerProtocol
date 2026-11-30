@@ -13,10 +13,11 @@ var ErrInvalidCommand = errors.New("protocol: invalid command name")
 func FormatOK(data string) (string, error) {
 
 	if data == "" {
-		return "OK\n", nil
+		s := fmt.Sprintf("%s\n", KindOK)
+		return s, nil
 	}
 
-	s := fmt.Sprintf("OK %s", data)
+	s := fmt.Sprintf("%s %s", KindOK, data)
 	err := ValidateLine(s)
 	if err != nil {
 		return "", err
@@ -36,7 +37,7 @@ func FormatOKJSON(v any) (string, error) {
 		return "", err
 	}
 
-	s := "OK " + strings.TrimSuffix(buffer.String(), "\n")
+	s := fmt.Sprintf("%s %s", KindOK, strings.TrimSuffix(buffer.String(), "\n"))
 	err = ValidateLine(s)
 	if err != nil {
 		return "", err
@@ -47,7 +48,7 @@ func FormatOKJSON(v any) (string, error) {
 
 func FormatErr(e ErrorCode) string {
 
-	return fmt.Sprintf("ERR %d %s\n", e.Code, e.Message)
+	return fmt.Sprintf("%s %d %s\n", KindErr, e.Code, e.Message)
 }
 
 func FormatEvent(cat, typ, payload string) (string, error) {
@@ -75,7 +76,7 @@ func FormatEvent(cat, typ, payload string) (string, error) {
 	}
 
 	s := strings.Join(newSlc, " ")
-	s = fmt.Sprintf("EVT %s", s)
+	s = fmt.Sprintf("%s %s", KindEvent, s)
 	err := ValidateLine(s)
 	if err != nil {
 		return "", err

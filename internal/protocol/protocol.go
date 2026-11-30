@@ -31,6 +31,7 @@ const (
 
 // PRESENCE actions
 const (
+	PresenceEvent = "PRESENCE"
 	PresenceEnter = "ENTER"
 	PresenceLeave = "LEAVE"
 )
@@ -41,6 +42,16 @@ const (
 	GroupInvite = "INVITE"
 	GroupJoin   = "JOIN"
 	GroupLeave  = "LEAVE"
+)
+
+const (
+	MsgConnected = "connected"
+	MsgBye       = "bye"
+)
+
+const (
+	FieldRoom    = "room"
+	FieldPlayers = "players"
 )
 
 // Kind is the type of a line sent by the server.
