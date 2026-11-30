@@ -12,15 +12,17 @@ type Player struct {
 	conn        net.Conn
 	name        string
 	currentRoom string
+	inventory []string
 }
 
 func newPlayer(conn net.Conn) *Player {
 	return &Player{
 		conn: conn,
+		inventory: []string{},
 	}
 }
 
-func getAllPlayers(registry *Registry) []*Player {
+func getPlayers(registry *Registry) []*Player {
 
 	var allPlayers []*Player
 
@@ -39,10 +41,9 @@ func statsPlayers(registry *Registry) error {
 		return err
 	}
 
-	allPlayers := getAllPlayers(registry)
+	allPlayers := getPlayers(registry)
 	for _, player := range allPlayers {
-		_, err = fmt.Fprint(player.conn, response)
-		if err != nil {
+		if _, err := fmt.Fprint(player.conn, response); err != nil {
 			fmt.Fprint(os.Stderr, err)
 		}
 	}

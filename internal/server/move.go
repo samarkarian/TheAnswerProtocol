@@ -1,7 +1,6 @@
 package server
 
 import (
-	"errors"
 	"fmt"
 	"os"
 
@@ -18,8 +17,7 @@ func notifyRoomChange(registry *Registry, player *Player, previousRoom string) e
 			if err != nil {
 				return err
 			}
-			_, err = fmt.Fprint(activeUser.conn, response)
-			if err != nil {
+			if _, err = fmt.Fprint(activeUser.conn, response); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 			}
 		}
@@ -32,8 +30,7 @@ func notifyRoomChange(registry *Registry, player *Player, previousRoom string) e
 			if err != nil {
 				return err
 			}
-			_, err = fmt.Fprint(activeUser.conn, response)
-			if err != nil {
+			if _, err = fmt.Fprint(activeUser.conn, response); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 			}
 		}
@@ -51,7 +48,7 @@ func move(gameServer *GameServer, commandArgs string, player *Player) (string, s
 
 	dataRoom, ok := gameServer.Game.Room(activeRoom)
 	if !ok {
-		return "", activeRoom, errors.New("room not found")
+		return "", activeRoom, ErrRoomNotFound
 	}
 
 	if commandArgs == "" {

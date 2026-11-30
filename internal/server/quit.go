@@ -13,8 +13,7 @@ func leaveRoom(player *Player, registry *Registry) {
 	registry.mu.Lock()
 	player.currentRoom = ""
 	registry.mu.Unlock()
-	err := notifyRoomChange(registry, player, previousRoom)
-	if err != nil {
+	if err := notifyRoomChange(registry, player, previousRoom); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 	}
 }

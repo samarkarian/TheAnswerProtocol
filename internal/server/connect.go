@@ -52,8 +52,11 @@ func sendConnectResponse(player *Player) error {
 		return err
 	}
 
-	_, err = fmt.Fprint(player.conn, response)
-	return err
+	if _, err := fmt.Fprint(player.conn, response); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func notifyPlayerConnected(player *Player, gameServer *GameServer) error {
