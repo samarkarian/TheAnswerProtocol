@@ -2,35 +2,71 @@ package client
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"net"
-	"os"
-	"strings"
+	"sync"
+	"time"
+
+	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
-func read(c net.Conn) {
-	for {
-		message, _ := bufio.NewReader(c).ReadString('\n')
-		fmt.Print("->: " + message)
-	}
+var (
+	ErrClosed      = errors.New("client: connection closed")
+	ErrBadGreeting = errors.New("client: unexpected greeting")
+)
+
+// result is what a command receives: the server response, or why there is none.
+type result struct {
+	msg protocol.Message
+	err error
 }
 
-func Connect() error {
-	c, err := net.Dial("tcp", "localhost:4243")
+// Client is a connection to a TAP server, safe for use by several goroutines.
+type Client struct {
+	conn    net.Conn
+	scanner *bufio.Scanner
+
+	mu       sync.Mutex
+	pending  []chan result // one per command sent, in order
+	closed   bool
+	quitting bool  // QUIT sent: end of the connection expected
+	err      error // why the connection ended, nil after a normal QUIT
+
+	events chan protocol.Message // closed by the read goroutine when it ends
+	done   chan struct{}         // closed when the read goroutine has ended
+}
+
+// New reads the greeting on conn and starts reading the server's lines.
+// On error, conn is closed.
+func New(conn net.Conn) (*Client, error) {
+	server := bufio.NewScanner(conn)
+
+	if !server.Scan() {
+		conn.Close()
+		return nil, ErrClosed
+	}
+	greeting, err := protocol.ParseLine(server.Text())
+	if err != nil || greeting.Kind != protocol.KindOK || protocol.ParseKV(greeting.Data)["proto"] != "1" {
+		conn.Close()
+		return nil, fmt.Errorf("%w: %q", ErrBadGreeting, server.Text())
+	}
+
+	c := Client{
+		conn:    conn,
+		scanner: server,
+		events:  make(chan protocol.Message, 64),
+	}
+
+	go c.readLoop()
+	return &c, nil
+}
+
+// Dial connects to the TAP server at addr, such as "localhost:4243".
+func Dial(addr string) (*Client, error) {
+	conn, err := net.DialTimeout("tcp", addr, 15*time.Second)
 	if err != nil {
-		return err
+		return nil, err
 	}
-
-	go read(c)
-	for {
-		reader := bufio.NewReader(os.Stdin)
-		fmt.Print(">> ")
-		text, _ := reader.ReadString('\n')
-		fmt.Fprintf(c, "%s", text+"\n")
-
-		if strings.TrimSpace(string(text)) == "STOP" {
-			fmt.Println("TCP client exiting...")
-			return nil
-		}
-	}
+	return New(conn)
 }
