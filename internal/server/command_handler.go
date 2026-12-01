@@ -35,8 +35,8 @@ func handleConnection(player *Player, gameServer *GameServer) {
 	defer func() {
 		if player.name != "" {
 			if err := gameServer.Registry.remove(player.name); err != nil {
-        		fmt.Fprintln(os.Stderr, err)
-    		}
+				fmt.Fprintln(os.Stderr, err)
+			}
 		}
 	}()
 

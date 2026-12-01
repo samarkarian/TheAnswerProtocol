@@ -17,8 +17,8 @@ func chat(cmdArgs string, player *Player, registry *Registry) {
 		return
 	}
 
-	if _, err := fmt.Fprint(player.conn, protocol.KindOK + "\n"); err != nil {
-    	fmt.Fprintln(os.Stderr, err)
+	if _, err := fmt.Fprint(player.conn, protocol.KindOK+"\n"); err != nil {
+		fmt.Fprintln(os.Stderr, err)
 	}
 
 	playerMsg := fmt.Sprintf("%s %s", player.name, message)

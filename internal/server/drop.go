@@ -20,9 +20,7 @@ func dropItems(gameServer *GameServer, player *Player) {
 		return
 	}
 
-	for _, item := range player.inventory {
-		dataRoom.Items = append(dataRoom.Items, item)
-	}
+	dataRoom.Items = append(dataRoom.Items, player.inventory...)
 
 }
 
@@ -54,16 +52,16 @@ func drop(gameServer *GameServer, item string, player *Player) {
 	}
 
 	dataRoom.Items = append(dataRoom.Items, dataItem.ID)
-    // dataItem.Obtainable = true
-    player.inventory = removeItem(player.inventory, dataItem.ID)
+	// dataItem.Obtainable = true
+	player.inventory = removeItem(player.inventory, dataItem.ID)
 
 	response, err := protocol.FormatOK(
-        fmt.Sprintf("%s=%s", protocol.FieldDropped, dataItem.ID),
-    )
-    if err != nil {
-        fmt.Fprint(os.Stderr, err)
-        return
-    }
+		fmt.Sprintf("%s=%s", protocol.FieldDropped, dataItem.ID),
+	)
+	if err != nil {
+		fmt.Fprint(os.Stderr, err)
+		return
+	}
 
 	if _, err := fmt.Fprint(player.conn, response); err != nil {
 		fmt.Fprint(os.Stderr, err)
