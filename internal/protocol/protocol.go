@@ -52,9 +52,9 @@ const (
 const (
 	FieldRoom    = "room"
 	FieldPlayers = "players"
-	FieldTaken = "taken"
+	FieldTaken   = "taken"
 	FieldDropped = "dropped"
-	FieldItems = "item"
+	FieldItems   = "item"
 )
 
 // Kind is the type of a line sent by the server.

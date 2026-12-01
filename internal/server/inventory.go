@@ -8,7 +8,6 @@ import (
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
-
 func inventoryPlayer(player *Player) {
 
 	data, err := json.Marshal(player.inventory)

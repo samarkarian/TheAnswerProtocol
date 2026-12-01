@@ -12,12 +12,12 @@ type Player struct {
 	conn        net.Conn
 	name        string
 	currentRoom string
-	inventory []string
+	inventory   []string
 }
 
 func newPlayer(conn net.Conn) *Player {
 	return &Player{
-		conn: conn,
+		conn:      conn,
 		inventory: []string{},
 	}
 }

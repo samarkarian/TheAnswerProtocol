@@ -22,7 +22,7 @@ func loadGameData() (*world.World, error) {
 	}
 
 	if err := game.Validate(); err != nil {
-    	return nil, err
+		return nil, err
 	}
 
 	return game, nil
