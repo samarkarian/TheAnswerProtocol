@@ -42,6 +42,7 @@ type Client struct {
 func New(conn net.Conn) (*Client, error) {
 	server := bufio.NewScanner(conn)
 
+	conn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	if !server.Scan() {
 		conn.Close()
 		return nil, ErrClosed
@@ -51,6 +52,7 @@ func New(conn net.Conn) (*Client, error) {
 		conn.Close()
 		return nil, fmt.Errorf("%w: %q", ErrBadGreeting, server.Text())
 	}
+	conn.SetReadDeadline(time.Time{})
 
 	c := Client{
 		conn:    conn,
