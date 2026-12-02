@@ -68,7 +68,7 @@ func New(conn net.Conn) (*Client, error) {
 func Dial(addr string) (*Client, error) {
 	conn, err := net.DialTimeout("tcp", addr, 15*time.Second)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("client: %w", err)
 	}
 	return New(conn)
 }
