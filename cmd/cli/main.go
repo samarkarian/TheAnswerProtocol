@@ -7,8 +7,10 @@ import (
 )
 
 func main() {
-	err := client.Connect()
+	_, err := client.Dial("localhost:4243")
 	if err != nil {
 		fmt.Printf("err: %v\n", err)
+	}
+	for {
 	}
 }

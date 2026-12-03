@@ -16,6 +16,12 @@ var (
 	ErrBadGreeting = errors.New("client: unexpected greeting")
 )
 
+const (
+	eventBuffer     = 64
+	greetingTimeout = 5 * time.Second // delay before timeout when waiting for the greeting
+	connectTimeout  = 5 * time.Second
+)
+
 // result is what a command receives: the server response, or why there is none.
 type result struct {
 	msg protocol.Message
@@ -42,31 +48,35 @@ type Client struct {
 func New(conn net.Conn) (*Client, error) {
 	server := bufio.NewScanner(conn)
 
-	conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	conn.SetReadDeadline(time.Now().Add(greetingTimeout))
 	if !server.Scan() {
-		conn.Close()
-		return nil, ErrClosed
+		_ = conn.Close()
+		if server.Err() == nil {
+			return nil, ErrClosed
+		}
+		return nil, fmt.Errorf("%w: %w", ErrClosed, server.Err())
 	}
 	greeting, err := protocol.ParseLine(server.Text())
 	if err != nil || greeting.Kind != protocol.KindOK || protocol.ParseKV(greeting.Data)["proto"] != "1" {
-		conn.Close()
+		_ = conn.Close()
 		return nil, fmt.Errorf("%w: %q", ErrBadGreeting, server.Text())
 	}
 	conn.SetReadDeadline(time.Time{})
 
-	c := Client{
+	c := &Client{
 		conn:    conn,
 		scanner: server,
-		events:  make(chan protocol.Message, 64),
+		events:  make(chan protocol.Message, eventBuffer),
+		done:    make(chan struct{}),
 	}
 
 	go c.readLoop()
-	return &c, nil
+	return c, nil
 }
 
 // Dial connects to the TAP server at addr, such as "localhost:4243".
 func Dial(addr string) (*Client, error) {
-	conn, err := net.DialTimeout("tcp", addr, 15*time.Second)
+	conn, err := net.DialTimeout("tcp", addr, connectTimeout)
 	if err != nil {
 		return nil, fmt.Errorf("client: %w", err)
 	}
