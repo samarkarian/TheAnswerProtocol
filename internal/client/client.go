@@ -48,7 +48,10 @@ type Client struct {
 func New(conn net.Conn) (*Client, error) {
 	server := bufio.NewScanner(conn)
 
-	conn.SetReadDeadline(time.Now().Add(greetingTimeout))
+	if err := conn.SetReadDeadline(time.Now().Add(greetingTimeout)); err != nil {
+		_ = conn.Close()
+		return nil, fmt.Errorf("client: %w", err)
+	}
 	if !server.Scan() {
 		_ = conn.Close()
 		if server.Err() == nil {
@@ -61,7 +64,10 @@ func New(conn net.Conn) (*Client, error) {
 		_ = conn.Close()
 		return nil, fmt.Errorf("%w: %q", ErrBadGreeting, server.Text())
 	}
-	conn.SetReadDeadline(time.Time{})
+	if err := conn.SetReadDeadline(time.Time{}); err != nil {
+		_ = conn.Close()
+		return nil, fmt.Errorf("client: %w", err)
+	}
 
 	c := &Client{
 		conn:    conn,
