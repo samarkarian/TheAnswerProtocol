@@ -24,6 +24,9 @@ func newPlayer(conn net.Conn) *Player {
 
 func getPlayers(registry *Registry) []*Player {
 
+	registry.mu.RLock()
+	defer registry.mu.RUnlock()
+
 	var allPlayers []*Player
 
 	for _, p := range registry.players {
@@ -35,16 +38,17 @@ func getPlayers(registry *Registry) []*Player {
 
 func statsPlayers(registry *Registry) error {
 
-	s := fmt.Sprintf("%s=%d", protocol.FieldPlayers, len(registry.players))
+	allPlayers := getPlayers(registry)
+
+	s := fmt.Sprintf("%s=%d", protocol.FieldPlayers, len(allPlayers))
 	response, err := protocol.FormatEvent(protocol.ScopeStats, "", s)
 	if err != nil {
 		return err
 	}
 
-	allPlayers := getPlayers(registry)
 	for _, player := range allPlayers {
 		if _, err := fmt.Fprint(player.conn, response); err != nil {
-			fmt.Fprint(os.Stderr, err)
+			fmt.Fprintln(os.Stderr, err)
 		}
 	}
 

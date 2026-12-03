@@ -85,19 +85,33 @@ func handleConnection(player *Player, gameServer *GameServer) {
 		case protocol.CmdChat:
 			chat(command.Args, player, gameServer.Registry)
 		case protocol.CmdWho:
-			if err := who(gameServer.Registry, player); err != nil {
+			response := who(gameServer.Registry, command.Args)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
 				fmt.Fprintln(os.Stderr, err)
+				return
 			}
 		case protocol.CmdGroup:
 			if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
 				return
 			}
 		case protocol.CmdTake:
-			take(gameServer, command.Args, player)
+			response := take(gameServer, command.Args, player)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return
+			}
 		case protocol.CmdDrop:
-			drop(gameServer, command.Args, player)
+			response := drop(gameServer, command.Args, player)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return
+			}
 		case protocol.CmdInventory:
-			inventoryPlayer(player)
+			response := inventoryPlayer(player)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return
+			}
 		case protocol.CmdTalk:
 			if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
 				return

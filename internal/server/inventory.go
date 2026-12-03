@@ -1,23 +1,21 @@
 package server
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
-func inventoryPlayer(player *Player) {
+const maxItems = 2
 
-	data, err := json.Marshal(player.inventory)
+func inventoryPlayer(player *Player) string {
+
+	response, err := protocol.FormatOKJSON(player.inventory)
 	if err != nil {
-		fmt.Fprint(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, err)
+		return protocol.FormatErr(protocol.ErrSendFailed)
 	}
 
-	response := fmt.Sprintf("%s %v\n", protocol.KindOK, string(data))
-	if _, err = fmt.Fprint(player.conn, response); err != nil {
-		fmt.Fprint(os.Stderr, err)
-	}
-
+	return response
 }
