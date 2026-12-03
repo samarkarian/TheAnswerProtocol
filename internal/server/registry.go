@@ -8,7 +8,7 @@ import (
 var ErrNameAlreadyUsed = errors.New("name already used")
 
 type Registry struct {
-	mu      sync.Mutex
+	mu      sync.RWMutex
 	players map[string]*Player
 }
 
@@ -42,8 +42,8 @@ func (registry *Registry) remove(name string) error {
 
 func (registry *Registry) getPlayersInRoom(currentRoom string) []*Player {
 
-	registry.mu.Lock()
-	defer registry.mu.Unlock()
+	registry.mu.RLock()
+	defer registry.mu.RUnlock()
 
 	players := []*Player{}
 	for _, v := range registry.players {

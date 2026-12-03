@@ -7,54 +7,79 @@ import (
 	"strings"
 
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
+	"github.com/samarkarian/TheAnswerProtocol/internal/world"
 )
 
 func removeItem(items []string, target string) []string {
-	return slices.DeleteFunc(items, func(item string) bool {
-		return item == target
-	})
+	result := []string{}
+
+	for _, item := range items {
+		if item != target {
+			result = append(result, item)
+		}
+	}
+
+	return result
 }
 
-func take(gameServer *GameServer, item string, player *Player) {
+func checkItemAvailable(gameServer *GameServer, item string) (world.Item, bool) {
+
+	for _, dataItem := range gameServer.Game.Items {
+		if strings.EqualFold(item, dataItem.ID) ||
+			strings.EqualFold(item, dataItem.Name) {
+			return dataItem, true
+		}
+	}
+
+	return world.Item{}, false
+}
+
+func checkItemRoom(gameServer *GameServer, itemID string, player *Player) (*world.Room, bool) {
+
+	dataRoom, ok := gameServer.Game.Room(player.currentRoom)
+	if !ok {
+		fmt.Fprintln(os.Stderr, ErrRoomNotFound)
+		return dataRoom, false
+	}
+
+	if !slices.Contains(dataRoom.Items, itemID) {
+		return dataRoom, false
+	}
+
+	return dataRoom, true
+}
+
+func take(gameServer *GameServer, item string, player *Player) string {
 
 	gameServer.Registry.mu.Lock()
 	defer gameServer.Registry.mu.Unlock()
 
-	item = fmt.Sprintf("%s.%s", protocol.FieldItems, strings.ToLower(item))
-	dataItem, ok := gameServer.Game.Item(item)
+	dataItem, ok := checkItemAvailable(gameServer, item)
 	if !ok {
-		_, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrItemNotFound))
-		if err != nil {
-			fmt.Fprint(os.Stderr, err)
-		}
-		return
+		return protocol.FormatErr(protocol.ErrItemNotFound)
 	}
 
-	dataRoom, ok := gameServer.Game.Room(player.currentRoom)
+	dataRoom, ok := checkItemRoom(gameServer, dataItem.ID, player)
 	if !ok {
-		fmt.Fprint(os.Stderr, ErrRoomNotFound)
-		return
+		return protocol.FormatErr(protocol.ErrItemNotFound)
 	}
 
-	if !slices.Contains(dataRoom.Items, dataItem.ID) {
-		if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrItemNotFound)); err != nil {
-			fmt.Fprint(os.Stderr, err)
-		}
-		return
+	if !dataItem.Obtainable {
+		return protocol.FormatErr(protocol.ErrItemNotObtainable)
+	}
+
+	if len(player.inventory) >= maxItems {
+		return protocol.FormatErr(protocol.ErrMaxItemsInInventory)
 	}
 
 	dataRoom.Items = removeItem(dataRoom.Items, dataItem.ID)
-	// dataItem.Obtainable = false
 	player.inventory = append(player.inventory, dataItem.ID)
 
 	response, err := protocol.FormatOK(fmt.Sprintf("%s=%s", protocol.FieldTaken, dataItem.ID))
 	if err != nil {
-		fmt.Fprint(os.Stderr, err)
-		return
+		fmt.Fprintln(os.Stderr, err)
+		return protocol.FormatErr(protocol.ErrSendFailed)
 	}
 
-	_, err = fmt.Fprint(player.conn, response)
-	if err != nil {
-		fmt.Fprint(os.Stderr, err)
-	}
+	return response
 }

@@ -13,18 +13,21 @@ func chat(cmdArgs string, player *Player, registry *Registry) {
 	if err != nil {
 		if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
 			fmt.Fprintln(os.Stderr, err)
+			return
 		}
 		return
 	}
 
-	if _, err := fmt.Fprint(player.conn, protocol.KindOK+"\n"); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-	}
-
+	okMsg := fmt.Sprintf("%s\n", protocol.KindOK)
 	playerMsg := fmt.Sprintf("%s %s", player.name, message)
 	response, err := protocol.FormatEvent(scope, protocol.CmdChat, playerMsg)
 	if err != nil {
-		fmt.Fprint(os.Stderr, err)
+		if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return
 	}
 
 	var targetPlayers []*Player
@@ -35,14 +38,22 @@ func chat(cmdArgs string, player *Player, registry *Registry) {
 	case protocol.ScopeRoom:
 		targetPlayers = registry.getPlayersInRoom(player.currentRoom)
 	case protocol.ScopeGroup:
+		if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrNotInGroup)); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
+		return
 		//
 		// GROUP
 		//
 	}
 
+	if _, err := fmt.Fprint(player.conn, okMsg); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
+	}
 	for _, targetPlayer := range targetPlayers {
 		if _, err := fmt.Fprint(targetPlayer.conn, response); err != nil {
-			fmt.Fprint(os.Stderr, err)
+			fmt.Fprintln(os.Stderr, err)
 		}
 	}
 }

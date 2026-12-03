@@ -51,7 +51,7 @@ func move(gameServer *GameServer, commandArgs string, player *Player) (string, s
 		return "", activeRoom, ErrRoomNotFound
 	}
 
-	if commandArgs == "" {
+	if protocol.ParseNoArgs(commandArgs) {
 		return protocol.FormatErr(protocol.ErrBadRequest), activeRoom, nil
 	}
 
