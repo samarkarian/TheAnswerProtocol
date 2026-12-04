@@ -115,7 +115,7 @@ func (c *Client) Talk(ctx context.Context, npc string) (dialogue string, err err
 
 // Attack sends the ATTACK command and handle the server response
 func (c *Client) Attack(ctx context.Context, npc string) (protocol.AttackResult, error) {
-	msg, err := c.Send(ctx, protocol.CmdAttack, "")
+	msg, err := c.Send(ctx, protocol.CmdAttack, npc)
 	attackResult := protocol.AttackResult{}
 	if err != nil {
 		return attackResult, err
