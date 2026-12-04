@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/samarkarian/TheAnswerProtocol/internal/direction"
@@ -87,4 +88,18 @@ func (c *Client) Chat(ctx context.Context, scope, message string) error {
 		return err
 	}
 	return nil
+}
+
+// Who sends the WHO command and handle the server response
+func (c *Client) Who(ctx context.Context) (players int, err error) {
+	msg, err := c.Send(ctx, protocol.CmdWho, "")
+	if err != nil {
+		return 0, err
+	}
+	data := protocol.ParseKV(msg.Data)
+	players, err = strconv.Atoi(data["players"])
+	if err != nil {
+		return 0, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+	}
+	return players, nil
 }
