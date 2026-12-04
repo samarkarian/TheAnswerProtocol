@@ -69,3 +69,14 @@ func (c *Client) Drop(ctx context.Context, item string) (itemID string, err erro
 	data := protocol.ParseKV(msg.Data)
 	return data["dropped"], nil
 }
+
+// Inventory sends the INVENTORY command and handle the server response
+func (c *Client) Inventory(ctx context.Context) ([]string, error) {
+	msg, err := c.Send(ctx, protocol.CmdInventory, "")
+	inventory := []string{}
+	if err != nil {
+		return inventory, err
+	}
+	json.Unmarshal([]byte(msg.Data), &inventory)
+	return inventory, nil
+}
