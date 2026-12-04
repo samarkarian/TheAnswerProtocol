@@ -15,7 +15,7 @@ import (
 // ErrUnexpectedServerResponse is returned when the server response is not what the command expected
 var ErrUnexpectedServerResponse = errors.New("client: unexpected server response")
 
-// Connect sends the CONNECT command and handle the server response
+// Connect sends the CONNECT command and handles the server response
 func (c *Client) Connect(ctx context.Context, name string) error {
 	if err := protocol.ValidateUsername(name); err != nil {
 		return err
@@ -30,7 +30,7 @@ func (c *Client) Connect(ctx context.Context, name string) error {
 	return nil
 }
 
-// Look sends the LOOK command and handle the server response
+// Look sends the LOOK command and handles the server response
 func (c *Client) Look(ctx context.Context) (protocol.LookResponse, error) {
 	msg, err := c.Send(ctx, protocol.CmdLook, "")
 	lookResponse := protocol.LookResponse{}
@@ -45,7 +45,7 @@ func (c *Client) Look(ctx context.Context) (protocol.LookResponse, error) {
 	return lookResponse, nil
 }
 
-// Move sends the MOVE command and handle the server response
+// Move sends the MOVE command and handles the server response
 func (c *Client) Move(ctx context.Context, dir direction.Direction) (roomID string, err error) {
 	msg, err := c.Send(ctx, protocol.CmdMove, string(dir))
 	if err != nil {
@@ -58,7 +58,7 @@ func (c *Client) Move(ctx context.Context, dir direction.Direction) (roomID stri
 	return roomID, nil
 }
 
-// Take sends the TAKE command and handle the server response
+// Take sends the TAKE command and handles the server response
 func (c *Client) Take(ctx context.Context, item string) (itemID string, err error) {
 	msg, err := c.Send(ctx, protocol.CmdTake, item)
 	if err != nil {
@@ -71,7 +71,7 @@ func (c *Client) Take(ctx context.Context, item string) (itemID string, err erro
 	return itemID, nil
 }
 
-// Drop sends the DROP command and handle the server response
+// Drop sends the DROP command and handles the server response
 func (c *Client) Drop(ctx context.Context, item string) (itemID string, err error) {
 	msg, err := c.Send(ctx, protocol.CmdDrop, item)
 	if err != nil {
@@ -84,7 +84,7 @@ func (c *Client) Drop(ctx context.Context, item string) (itemID string, err erro
 	return itemID, nil
 }
 
-// Inventory sends the INVENTORY command and handle the server response
+// Inventory sends the INVENTORY command and handles the server response
 func (c *Client) Inventory(ctx context.Context) ([]string, error) {
 	msg, err := c.Send(ctx, protocol.CmdInventory, "")
 	inventory := []string{}
@@ -99,15 +99,13 @@ func (c *Client) Inventory(ctx context.Context) ([]string, error) {
 	return inventory, nil
 }
 
-// Chat sends the CHAT command and handle the server response
+// Chat sends the CHAT command and handles the server response
 func (c *Client) Chat(ctx context.Context, scope, message string) error {
-	if _, err := c.Send(ctx, protocol.CmdChat, scope+" "+message); err != nil {
-		return err
-	}
-	return nil
+	_, err := c.Send(ctx, protocol.CmdChat, scope+" "+message)
+	return err
 }
 
-// Who sends the WHO command and handle the server response
+// Who sends the WHO command and handles the server response
 func (c *Client) Who(ctx context.Context) (players int, err error) {
 	msg, err := c.Send(ctx, protocol.CmdWho, "")
 	if err != nil {
@@ -121,7 +119,7 @@ func (c *Client) Who(ctx context.Context) (players int, err error) {
 	return players, nil
 }
 
-// Talk sends the TALK command and handle the server response
+// Talk sends the TALK command and handles the server response
 func (c *Client) Talk(ctx context.Context, npc string) (dialogue string, err error) {
 	msg, err := c.Send(ctx, protocol.CmdTalk, npc)
 	if err != nil {
@@ -130,7 +128,7 @@ func (c *Client) Talk(ctx context.Context, npc string) (dialogue string, err err
 	return msg.Data, nil
 }
 
-// Attack sends the ATTACK command and handle the server response
+// Attack sends the ATTACK command and handles the server response
 func (c *Client) Attack(ctx context.Context, npc string) (protocol.AttackResult, error) {
 	msg, err := c.Send(ctx, protocol.CmdAttack, npc)
 	attackResult := protocol.AttackResult{}
@@ -145,7 +143,7 @@ func (c *Client) Attack(ctx context.Context, npc string) (protocol.AttackResult,
 	return attackResult, nil
 }
 
-// Status sends the STATUS command and handle the server response
+// Status sends the STATUS command and handles the server response
 func (c *Client) Status(ctx context.Context) (protocol.PlayerStatus, error) {
 	msg, err := c.Send(ctx, protocol.CmdStatus, "")
 	playerStatus := protocol.PlayerStatus{}
@@ -158,4 +156,20 @@ func (c *Client) Status(ctx context.Context) (protocol.PlayerStatus, error) {
 	}
 
 	return playerStatus, nil
+}
+
+// Quit sends the QUIT command and handles the server response
+func (c *Client) Quit(ctx context.Context) error {
+	c.mu.Lock()
+	c.quitting = true
+	c.mu.Unlock()
+
+	if _, err := c.Send(ctx, protocol.CmdQuit, ""); err != nil {
+		c.mu.Lock()
+		c.quitting = false
+		c.mu.Unlock()
+		return err
+	}
+	// close client
+	return nil
 }
