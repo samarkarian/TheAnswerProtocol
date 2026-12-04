@@ -2,6 +2,7 @@ package client
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
@@ -12,19 +13,30 @@ func (c *Client) readLoop() {
 	defer close(c.events)
 
 	for c.scanner.Scan() {
-		result := result{}
-		result.msg, result.err = protocol.ParseLine(c.scanner.Text())
-		if result.err != nil {
+		res := result{}
+		line := c.scanner.Text()
+		start, _, _ := strings.Cut(line, " ")
+		res.msg, res.err = protocol.ParseLine(line)
+
+		if start == string(protocol.KindEvent) {
+			if res.err == nil {
+				c.events <- res.msg
+			}
 			continue
 		}
-		switch result.msg.Kind {
-		case protocol.KindEvent:
-			c.events <- result.msg
-		case protocol.KindOK, protocol.KindErr:
-			c.deliver(result)
-		}
+		c.deliver(res)
 	}
-	c.shutdown(c.scanner.Err())
+
+	err := c.scanner.Err()
+	switch {
+	case c.closing.Load():
+		c.shutdown(nil)
+	case err == nil: // if EOF sent by server
+		c.shutdown(ErrServerClosed)
+	default:
+		c.shutdown(err)
+	}
+	_ = c.conn.Close()
 }
 
 // deliver gives res to the oldest command waiting for a response.
@@ -41,6 +53,10 @@ func (c *Client) deliver(res result) {
 // shutdown marks the client closed and fails every command still waiting.
 func (c *Client) shutdown(err error) {
 	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return
+	}
 	c.closed = true
 	c.err = err
 	waiting := c.pending
