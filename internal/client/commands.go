@@ -78,7 +78,11 @@ func (c *Client) Inventory(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return inventory, err
 	}
-	json.Unmarshal([]byte(msg.Data), &inventory)
+
+	if err := json.Unmarshal([]byte(msg.Data), &inventory); err != nil {
+		return inventory, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+	}
+
 	return inventory, nil
 }
 
