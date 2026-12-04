@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
@@ -33,12 +34,13 @@ type Client struct {
 	conn    net.Conn
 	scanner *bufio.Scanner
 
-	mu       sync.Mutex
-	pending  []chan result // one per command sent, in order
-	closed   bool
-	quitting bool   // QUIT sent: end of the connection expected
-	err      error  // why the connection ended, nil after a normal QUIT
-	name     string // set by Connect
+	closing atomic.Bool // set by Quit and Close: the end of the connection is expected
+
+	mu      sync.Mutex
+	pending []chan result // one per command sent, in order
+	closed  bool
+	err     error  // why the connection ended, nil after a normal QUIT
+	name    string // set by Connect
 
 	events chan protocol.Message // closed by the read goroutine when it ends
 	done   chan struct{}         // closed when the read goroutine has ended
@@ -95,4 +97,36 @@ func (c *Client) Name() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.name
+}
+
+// Events returns the events sent by the server. It must be read continuously,
+// from its own goroutine: while it is full, responses are not delivered either.
+// It is closed when the connection ends.
+func (c *Client) Events() <-chan protocol.Message {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.events
+}
+
+// Done returns a channel that is closed when the connection has ended.
+// Err then reports why.
+func (c *Client) Done() <-chan struct{} {
+	return c.done
+}
+
+// Err returns why the connection ended, or nil if it is still open or ended with QUIT.
+func (c *Client) Err() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.err
+}
+
+// Close closes the connection. It is safe to call several times.
+func (c *Client) Close() error {
+	c.closing.Store(true)
+
+	if err := c.conn.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+		return fmt.Errorf("client: %w", err)
+	}
+	return nil
 }

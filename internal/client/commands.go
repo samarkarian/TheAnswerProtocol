@@ -101,6 +101,14 @@ func (c *Client) Inventory(ctx context.Context) ([]string, error) {
 
 // Chat sends the CHAT command and handles the server response
 func (c *Client) Chat(ctx context.Context, scope, message string) error {
+	if strings.TrimSpace(message) == "" {
+		return protocol.ErrMalformedCommand
+	}
+	switch strings.ToUpper(scope) {
+	case protocol.ScopeGlobal, protocol.ScopeGroup, protocol.ScopeRoom:
+	default:
+		return protocol.ErrMalformedCommand
+	}
 	_, err := c.Send(ctx, protocol.CmdChat, scope+" "+message)
 	return err
 }
@@ -160,16 +168,14 @@ func (c *Client) Status(ctx context.Context) (protocol.PlayerStatus, error) {
 
 // Quit sends the QUIT command and handles the server response
 func (c *Client) Quit(ctx context.Context) error {
-	c.mu.Lock()
-	c.quitting = true
-	c.mu.Unlock()
+	c.closing.Store(true)
 
 	if _, err := c.Send(ctx, protocol.CmdQuit, ""); err != nil {
-		c.mu.Lock()
-		c.quitting = false
-		c.mu.Unlock()
+		c.closing.Store(false)
 		return err
 	}
 	// close client
+	_ = c.Close()
+	<-c.Done()
 	return nil
 }
