@@ -17,6 +17,10 @@ var ErrUnexpectedServerResponse = errors.New("client: unexpected server response
 
 // Connect sends the CONNECT command and handle the server response
 func (c *Client) Connect(ctx context.Context, name string) error {
+	if err := protocol.ValidateUsername(name); err != nil {
+		return err
+	}
+
 	if _, err := c.Send(ctx, protocol.CmdConnect, name); err != nil {
 		return err
 	}
