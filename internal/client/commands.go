@@ -80,3 +80,11 @@ func (c *Client) Inventory(ctx context.Context) ([]string, error) {
 	json.Unmarshal([]byte(msg.Data), &inventory)
 	return inventory, nil
 }
+
+// Chat sends the CHAT command and handle the server response
+func (c *Client) Chat(ctx context.Context, scope, message string) error {
+	if _, err := c.Send(ctx, protocol.CmdChat, scope+" "+message); err != nil {
+		return err
+	}
+	return nil
+}
