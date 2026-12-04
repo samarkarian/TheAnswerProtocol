@@ -2,16 +2,19 @@ package client
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 
+	"github.com/samarkarian/TheAnswerProtocol/internal/direction"
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
 // ErrUnexpectedServerResponse is returned when the server response is not what the command expected
 var ErrUnexpectedServerResponse = errors.New("client: unexpected server response")
 
-// Connect sends the CONNECT commands and handle the server response
+// Connect sends the CONNECT command and handle the server response
 func (c *Client) Connect(ctx context.Context, name string) error {
 	if _, err := c.Send(ctx, protocol.CmdConnect, name); err != nil {
 		return err
@@ -35,4 +38,14 @@ func (c *Client) Look(ctx context.Context) (protocol.LookResponse, error) {
 	}
 
 	return lookResponse, nil
+}
+
+// Move sends the MOVE command and handle the server response
+func (c *Client) Move(ctx context.Context, dir direction.Direction) (roomID string, err error) {
+	msg, err := c.Send(ctx, protocol.CmdMove, string(dir))
+	if err != nil {
+		return "", err
+	}
+	data := protocol.ParseKV(msg.Data)
+	return data["room"], nil
 }
