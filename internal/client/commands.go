@@ -47,8 +47,11 @@ func (c *Client) Move(ctx context.Context, dir direction.Direction) (roomID stri
 	if err != nil {
 		return "", err
 	}
-	data := protocol.ParseKV(msg.Data)
-	return data["room"], nil
+	roomID, ok := protocol.ParseKV(msg.Data)["room"]
+	if !ok || roomID == "" {
+		return "", fmt.Errorf("%w: %q", ErrUnexpectedServerResponse, msg.Data)
+	}
+	return roomID, nil
 }
 
 // Take sends the TAKE command and handle the server response
@@ -57,8 +60,11 @@ func (c *Client) Take(ctx context.Context, item string) (itemID string, err erro
 	if err != nil {
 		return "", err
 	}
-	data := protocol.ParseKV(msg.Data)
-	return data["taken"], nil
+	itemID, ok := protocol.ParseKV(msg.Data)["taken"]
+	if !ok || itemID == "" {
+		return "", fmt.Errorf("%w: %q", ErrUnexpectedServerResponse, msg.Data)
+	}
+	return itemID, nil
 }
 
 // Drop sends the DROP command and handle the server response
@@ -67,8 +73,11 @@ func (c *Client) Drop(ctx context.Context, item string) (itemID string, err erro
 	if err != nil {
 		return "", err
 	}
-	data := protocol.ParseKV(msg.Data)
-	return data["dropped"], nil
+	itemID, ok := protocol.ParseKV(msg.Data)["dropped"]
+	if !ok || itemID == "" {
+		return "", fmt.Errorf("%w: %q", ErrUnexpectedServerResponse, msg.Data)
+	}
+	return itemID, nil
 }
 
 // Inventory sends the INVENTORY command and handle the server response
