@@ -21,3 +21,18 @@ func (c *Client) Connect(ctx context.Context, name string) error {
 	c.mu.Unlock()
 	return nil
 }
+
+// Look sends the LOOK command and handle the server response
+func (c *Client) Look(ctx context.Context) (protocol.LookResponse, error) {
+	msg, err := c.Send(ctx, protocol.CmdLook, "")
+	lookResponse := protocol.LookResponse{}
+	if err != nil {
+		return lookResponse, err
+	}
+
+	if err := json.Unmarshal([]byte(msg.Data), &lookResponse); err != nil {
+		return lookResponse, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+	}
+
+	return lookResponse, nil
+}
