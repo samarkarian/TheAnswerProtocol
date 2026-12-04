@@ -103,3 +103,12 @@ func (c *Client) Who(ctx context.Context) (players int, err error) {
 	}
 	return players, nil
 }
+
+// Talk sends the TALK command and handle the server response
+func (c *Client) Talk(ctx context.Context, npc string) (dialogue string, err error) {
+	msg, err := c.Send(ctx, protocol.CmdTalk, npc)
+	if err != nil {
+		return "", err
+	}
+	return msg.Data, nil
+}
