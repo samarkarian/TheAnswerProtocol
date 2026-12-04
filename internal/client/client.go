@@ -13,8 +13,12 @@ import (
 )
 
 var (
-	ErrClosed      = errors.New("client: connection closed")
+	// ErrClosed is returned by commands sent or waiting when the connection ends.
+	ErrClosed = errors.New("client: connection closed")
+	// ErrBadGreeting is returned by New if the greeting is invalid.
 	ErrBadGreeting = errors.New("client: unexpected greeting")
+	// ErrServerClosed is returned by Err when the server closed the connection without QUIT.
+	ErrServerClosed = errors.New("client: server closed")
 )
 
 const (
@@ -103,8 +107,6 @@ func (c *Client) Name() string {
 // from its own goroutine: while it is full, responses are not delivered either.
 // It is closed when the connection ends.
 func (c *Client) Events() <-chan protocol.Message {
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	return c.events
 }
 
@@ -114,7 +116,7 @@ func (c *Client) Done() <-chan struct{} {
 	return c.done
 }
 
-// Err returns why the connection ended, or nil if it is still open or ended with QUIT.
+// Err returns why the connection ended, or nil if it is still open, ended with QUIT or after a Close.
 func (c *Client) Err() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
