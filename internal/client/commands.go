@@ -112,3 +112,18 @@ func (c *Client) Talk(ctx context.Context, npc string) (dialogue string, err err
 	}
 	return msg.Data, nil
 }
+
+// Attack sends the ATTACK command and handle the server response
+func (c *Client) Attack(ctx context.Context, npc string) (protocol.AttackResult, error) {
+	msg, err := c.Send(ctx, protocol.CmdAttack, "")
+	attackResult := protocol.AttackResult{}
+	if err != nil {
+		return attackResult, err
+	}
+
+	if err := json.Unmarshal([]byte(msg.Data), &attackResult); err != nil {
+		return attackResult, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+	}
+
+	return attackResult, nil
+}
