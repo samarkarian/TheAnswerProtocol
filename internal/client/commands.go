@@ -127,3 +127,18 @@ func (c *Client) Attack(ctx context.Context, npc string) (protocol.AttackResult,
 
 	return attackResult, nil
 }
+
+// Status sends the STATUS command and handle the server response
+func (c *Client) Status(ctx context.Context) (protocol.PlayerStatus, error) {
+	msg, err := c.Send(ctx, protocol.CmdStatus, "")
+	playerStatus := protocol.PlayerStatus{}
+	if err != nil {
+		return playerStatus, err
+	}
+
+	if err := json.Unmarshal([]byte(msg.Data), &playerStatus); err != nil {
+		return playerStatus, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+	}
+
+	return playerStatus, nil
+}
