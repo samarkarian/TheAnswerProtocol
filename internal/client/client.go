@@ -36,8 +36,9 @@ type Client struct {
 	mu       sync.Mutex
 	pending  []chan result // one per command sent, in order
 	closed   bool
-	quitting bool  // QUIT sent: end of the connection expected
-	err      error // why the connection ended, nil after a normal QUIT
+	quitting bool   // QUIT sent: end of the connection expected
+	err      error  // why the connection ended, nil after a normal QUIT
+	name     string // set by Connect
 
 	events chan protocol.Message // closed by the read goroutine when it ends
 	done   chan struct{}         // closed when the read goroutine has ended
@@ -87,4 +88,11 @@ func Dial(addr string) (*Client, error) {
 		return nil, fmt.Errorf("client: %w", err)
 	}
 	return New(conn)
+}
+
+// Name returns the name accepted by the server, or "" before Connect succeeds.
+func (c *Client) Name() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.name
 }
