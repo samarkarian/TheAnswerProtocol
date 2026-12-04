@@ -15,6 +15,11 @@ func (c *Client) readLoop() {
 	for c.scanner.Scan() {
 		res := result{}
 		line := c.scanner.Text()
+
+		// an empty line is not a message (RFC: message = 1*char LF): skip it
+		if line == "" {
+			continue
+		}
 		start, _, _ := strings.Cut(line, " ")
 		res.msg, res.err = protocol.ParseLine(line)
 
