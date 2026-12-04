@@ -31,11 +31,11 @@ func (c *Client) Look(ctx context.Context) (protocol.LookResponse, error) {
 	msg, err := c.Send(ctx, protocol.CmdLook, "")
 	lookResponse := protocol.LookResponse{}
 	if err != nil {
-		return lookResponse, err
+		return protocol.LookResponse{}, err
 	}
 
 	if err := json.Unmarshal([]byte(msg.Data), &lookResponse); err != nil {
-		return lookResponse, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+		return protocol.LookResponse{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
 	}
 
 	return lookResponse, nil
@@ -85,11 +85,11 @@ func (c *Client) Inventory(ctx context.Context) ([]string, error) {
 	msg, err := c.Send(ctx, protocol.CmdInventory, "")
 	inventory := []string{}
 	if err != nil {
-		return inventory, err
+		return []string{}, err
 	}
 
 	if err := json.Unmarshal([]byte(msg.Data), &inventory); err != nil {
-		return inventory, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+		return []string{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
 	}
 
 	return inventory, nil
@@ -131,11 +131,11 @@ func (c *Client) Attack(ctx context.Context, npc string) (protocol.AttackResult,
 	msg, err := c.Send(ctx, protocol.CmdAttack, npc)
 	attackResult := protocol.AttackResult{}
 	if err != nil {
-		return attackResult, err
+		return protocol.AttackResult{}, err
 	}
 
 	if err := json.Unmarshal([]byte(msg.Data), &attackResult); err != nil {
-		return attackResult, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+		return protocol.AttackResult{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
 	}
 
 	return attackResult, nil
@@ -146,11 +146,11 @@ func (c *Client) Status(ctx context.Context) (protocol.PlayerStatus, error) {
 	msg, err := c.Send(ctx, protocol.CmdStatus, "")
 	playerStatus := protocol.PlayerStatus{}
 	if err != nil {
-		return playerStatus, err
+		return protocol.PlayerStatus{}, err
 	}
 
 	if err := json.Unmarshal([]byte(msg.Data), &playerStatus); err != nil {
-		return playerStatus, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+		return protocol.PlayerStatus{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
 	}
 
 	return playerStatus, nil
