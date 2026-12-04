@@ -33,11 +33,11 @@ func (c *Client) Connect(ctx context.Context, name string) error {
 // Look sends the LOOK command and handles the server response
 func (c *Client) Look(ctx context.Context) (protocol.LookResponse, error) {
 	msg, err := c.Send(ctx, protocol.CmdLook, "")
-	lookResponse := protocol.LookResponse{}
 	if err != nil {
 		return protocol.LookResponse{}, err
 	}
 
+	lookResponse := protocol.LookResponse{}
 	if err := json.Unmarshal([]byte(msg.Data), &lookResponse); err != nil {
 		return protocol.LookResponse{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
 	}
@@ -87,13 +87,13 @@ func (c *Client) Drop(ctx context.Context, item string) (itemID string, err erro
 // Inventory sends the INVENTORY command and handles the server response
 func (c *Client) Inventory(ctx context.Context) ([]string, error) {
 	msg, err := c.Send(ctx, protocol.CmdInventory, "")
-	inventory := []string{}
 	if err != nil {
-		return []string{}, err
+		return nil, err
 	}
 
+	inventory := []string{}
 	if err := json.Unmarshal([]byte(msg.Data), &inventory); err != nil {
-		return []string{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+		return nil, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
 	}
 
 	return inventory, nil
@@ -104,7 +104,8 @@ func (c *Client) Chat(ctx context.Context, scope, message string) error {
 	if strings.TrimSpace(message) == "" {
 		return protocol.ErrMalformedCommand
 	}
-	switch strings.ToUpper(scope) {
+	scope = strings.ToUpper(scope)
+	switch scope {
 	case protocol.ScopeGlobal, protocol.ScopeGroup, protocol.ScopeRoom:
 	default:
 		return protocol.ErrMalformedCommand
@@ -139,11 +140,11 @@ func (c *Client) Talk(ctx context.Context, npc string) (dialogue string, err err
 // Attack sends the ATTACK command and handles the server response
 func (c *Client) Attack(ctx context.Context, npc string) (protocol.AttackResult, error) {
 	msg, err := c.Send(ctx, protocol.CmdAttack, npc)
-	attackResult := protocol.AttackResult{}
 	if err != nil {
 		return protocol.AttackResult{}, err
 	}
 
+	attackResult := protocol.AttackResult{}
 	if err := json.Unmarshal([]byte(msg.Data), &attackResult); err != nil {
 		return protocol.AttackResult{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
 	}
@@ -154,11 +155,11 @@ func (c *Client) Attack(ctx context.Context, npc string) (protocol.AttackResult,
 // Status sends the STATUS command and handles the server response
 func (c *Client) Status(ctx context.Context) (protocol.PlayerStatus, error) {
 	msg, err := c.Send(ctx, protocol.CmdStatus, "")
-	playerStatus := protocol.PlayerStatus{}
 	if err != nil {
 		return protocol.PlayerStatus{}, err
 	}
 
+	playerStatus := protocol.PlayerStatus{}
 	if err := json.Unmarshal([]byte(msg.Data), &playerStatus); err != nil {
 		return protocol.PlayerStatus{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
 	}
