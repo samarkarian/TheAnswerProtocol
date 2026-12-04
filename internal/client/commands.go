@@ -49,3 +49,23 @@ func (c *Client) Move(ctx context.Context, dir direction.Direction) (roomID stri
 	data := protocol.ParseKV(msg.Data)
 	return data["room"], nil
 }
+
+// Take sends the TAKE command and handle the server response
+func (c *Client) Take(ctx context.Context, item string) (itemID string, err error) {
+	msg, err := c.Send(ctx, protocol.CmdTake, item)
+	if err != nil {
+		return "", err
+	}
+	data := protocol.ParseKV(msg.Data)
+	return data["taken"], nil
+}
+
+// Drop sends the DROP command and handle the server response
+func (c *Client) Drop(ctx context.Context, item string) (itemID string, err error) {
+	msg, err := c.Send(ctx, protocol.CmdDrop, item)
+	if err != nil {
+		return "", err
+	}
+	data := protocol.ParseKV(msg.Data)
+	return data["dropped"], nil
+}
