@@ -113,7 +113,9 @@ func handleConnection(player *Player, gameServer *GameServer) {
 				return
 			}
 		case protocol.CmdTalk:
-			if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
+			response := talk(gameServer, command.Args, player)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
+				fmt.Fprintln(os.Stderr, err)
 				return
 			}
 		case protocol.CmdAttack:
@@ -121,7 +123,9 @@ func handleConnection(player *Player, gameServer *GameServer) {
 				return
 			}
 		case protocol.CmdStatus:
-			if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
+			response := status(player, gameServer)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
+				fmt.Fprintln(os.Stderr, err)
 				return
 			}
 		case protocol.CmdQuest:

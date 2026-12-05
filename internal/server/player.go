@@ -13,6 +13,8 @@ type Player struct {
 	name        string
 	currentRoom string
 	inventory   []string
+	hp          int
+	target      string
 }
 
 func newPlayer(conn net.Conn) *Player {
