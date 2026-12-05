@@ -41,6 +41,7 @@ func initializePlayer(player *Player, gameServer *GameServer) {
 
 	gameServer.Registry.mu.Lock()
 	player.currentRoom = gameServer.Game.Spawn
+	player.hp = gameServer.Game.Player.HP
 	gameServer.Registry.mu.Unlock()
 
 }
