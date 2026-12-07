@@ -182,3 +182,31 @@ func (c *Client) Quit(ctx context.Context) error {
 	<-c.Done()
 	return nil
 }
+
+func (c *Client) Quest(ctx context.Context, npc string) (protocol.QuestOffer, error) {
+	msg, err := c.Send(ctx, protocol.CmdQuest, npc)
+	if err != nil {
+		return protocol.QuestOffer{}, err
+	}
+
+	questOfferResult := protocol.QuestOffer{}
+	if err := json.Unmarshal([]byte(msg.Data), &questOfferResult); err != nil {
+		return protocol.QuestOffer{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+	}
+
+	return questOfferResult, nil
+}
+
+func (c *Client) Quests(ctx context.Context) (protocol.QuestProgress, error) {
+	msg, err := c.Send(ctx, protocol.CmdQuest, "")
+	if err != nil {
+		return protocol.QuestProgress{}, err
+	}
+
+	questProgressResult := protocol.QuestProgress{}
+	if err := json.Unmarshal([]byte(msg.Data), &questProgressResult); err != nil {
+		return protocol.QuestProgress{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+	}
+
+	return questProgressResult, nil
+}
