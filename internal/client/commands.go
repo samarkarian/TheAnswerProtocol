@@ -210,3 +210,38 @@ func (c *Client) Quests(ctx context.Context) (protocol.QuestProgress, error) {
 
 	return questProgressResult, nil
 }
+
+func (c *Client) Group(ctx context.Context, payload string) (group string, err error) {
+	if strings.TrimSpace(payload) == "" {
+		return "", protocol.ErrMalformedCommand
+	}
+
+	kind, username, _ := strings.Cut(payload, " ")
+	kind, username = strings.ToUpper(kind), strings.TrimSpace(username)
+	switch kind {
+	case protocol.GroupCreate, protocol.GroupLeave:
+		if username != "" {
+			return "", protocol.ErrMalformedCommand
+		}
+	case protocol.GroupInvite, protocol.GroupJoin:
+		if username == "" {
+			return "", protocol.ErrMalformedCommand
+		}
+	default:
+		return "", protocol.ErrMalformedCommand
+	}
+
+	msg, err := c.Send(ctx, protocol.CmdGroup, strings.TrimSpace(kind+" "+username))
+	if err != nil {
+		return "", err
+	}
+	if kind == protocol.GroupInvite || kind == protocol.GroupJoin {
+		groupID, ok := protocol.ParseKV(msg.Data)["group"]
+		if !ok || groupID == "" {
+			return "", fmt.Errorf("%w: %q", ErrUnexpectedServerResponse, msg.Data)
+		}
+		return groupID, nil
+	}
+
+	return "", nil
+}
