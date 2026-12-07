@@ -197,15 +197,15 @@ func (c *Client) Quest(ctx context.Context, npc string) (protocol.QuestOffer, er
 	return questOfferResult, nil
 }
 
-func (c *Client) Quests(ctx context.Context) (protocol.QuestProgress, error) {
+func (c *Client) Quests(ctx context.Context) ([]protocol.QuestProgress, error) {
 	msg, err := c.Send(ctx, protocol.CmdQuests, "")
 	if err != nil {
-		return protocol.QuestProgress{}, err
+		return nil, err
 	}
 
-	questProgressResult := protocol.QuestProgress{}
+	questProgressResult := []protocol.QuestProgress{}
 	if err := json.Unmarshal([]byte(msg.Data), &questProgressResult); err != nil {
-		return protocol.QuestProgress{}, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
+		return nil, fmt.Errorf("%w: %w", ErrUnexpectedServerResponse, err)
 	}
 
 	return questProgressResult, nil
