@@ -198,7 +198,7 @@ func (c *Client) Quest(ctx context.Context, npc string) (protocol.QuestOffer, er
 }
 
 func (c *Client) Quests(ctx context.Context) (protocol.QuestProgress, error) {
-	msg, err := c.Send(ctx, protocol.CmdQuest, "")
+	msg, err := c.Send(ctx, protocol.CmdQuests, "")
 	if err != nil {
 		return protocol.QuestProgress{}, err
 	}
