@@ -60,6 +60,9 @@ func (c *Client) Move(ctx context.Context, dir direction.Direction) (roomID stri
 
 // Take sends TAKE and returns the ID of the taken item.
 func (c *Client) Take(ctx context.Context, item string) (itemID string, err error) {
+	if strings.TrimSpace(item) == "" {
+		return "", protocol.ErrMalformedCommand
+	}
 	msg, err := c.Send(ctx, protocol.CmdTake, item)
 	if err != nil {
 		return "", err
@@ -73,6 +76,9 @@ func (c *Client) Take(ctx context.Context, item string) (itemID string, err erro
 
 // Drop sends DROP and returns the ID of the dropped item.
 func (c *Client) Drop(ctx context.Context, item string) (itemID string, err error) {
+	if strings.TrimSpace(item) == "" {
+		return "", protocol.ErrMalformedCommand
+	}
 	msg, err := c.Send(ctx, protocol.CmdDrop, item)
 	if err != nil {
 		return "", err
@@ -132,6 +138,9 @@ func (c *Client) Who(ctx context.Context) (players int, err error) {
 // Talk sends TALK and returns the dialogue of the npc.
 // The response of the server must follow the RPC: a string, not a JSON.
 func (c *Client) Talk(ctx context.Context, npc string) (dialogue string, err error) {
+	if strings.TrimSpace(npc) == "" {
+		return "", protocol.ErrMalformedCommand
+	}
 	msg, err := c.Send(ctx, protocol.CmdTalk, npc)
 	if err != nil {
 		return "", err
@@ -141,6 +150,9 @@ func (c *Client) Talk(ctx context.Context, npc string) (dialogue string, err err
 
 // Attack sends ATTACK and returns the AttackResult on the npc.
 func (c *Client) Attack(ctx context.Context, npc string) (protocol.AttackResult, error) {
+	if strings.TrimSpace(npc) == "" {
+		return protocol.AttackResult{}, protocol.ErrMalformedCommand
+	}
 	msg, err := c.Send(ctx, protocol.CmdAttack, npc)
 	if err != nil {
 		return protocol.AttackResult{}, err
@@ -169,7 +181,7 @@ func (c *Client) Status(ctx context.Context) (protocol.PlayerStatus, error) {
 	return playerStatus, nil
 }
 
-// Quit sends QUIT and closes the connection
+// Quit sends QUIT and closes the connection.
 func (c *Client) Quit(ctx context.Context) error {
 	c.closing.Store(true)
 
@@ -183,7 +195,12 @@ func (c *Client) Quit(ctx context.Context) error {
 	return nil
 }
 
+// Quest sends QUEST and returns the QuestOffer of the npc.
 func (c *Client) Quest(ctx context.Context, npc string) (protocol.QuestOffer, error) {
+	if strings.TrimSpace(npc) == "" {
+		return protocol.QuestOffer{}, protocol.ErrMalformedCommand
+	}
+
 	msg, err := c.Send(ctx, protocol.CmdQuest, npc)
 	if err != nil {
 		return protocol.QuestOffer{}, err
@@ -197,6 +214,7 @@ func (c *Client) Quest(ctx context.Context, npc string) (protocol.QuestOffer, er
 	return questOfferResult, nil
 }
 
+// Quests sends QUESTS and returns the progress (QuestProgress) of the player active and completed quests.
 func (c *Client) Quests(ctx context.Context) ([]protocol.QuestProgress, error) {
 	msg, err := c.Send(ctx, protocol.CmdQuests, "")
 	if err != nil {
@@ -211,37 +229,46 @@ func (c *Client) Quests(ctx context.Context) ([]protocol.QuestProgress, error) {
 	return questProgressResult, nil
 }
 
-func (c *Client) Group(ctx context.Context, payload string) (group string, err error) {
-	if strings.TrimSpace(payload) == "" {
-		return "", protocol.ErrMalformedCommand
-	}
-
-	kind, username, _ := strings.Cut(payload, " ")
-	kind, username = strings.ToUpper(kind), strings.TrimSpace(username)
-	switch kind {
-	case protocol.GroupCreate, protocol.GroupLeave:
-		if username != "" {
-			return "", protocol.ErrMalformedCommand
-		}
-	case protocol.GroupInvite, protocol.GroupJoin:
-		if username == "" {
-			return "", protocol.ErrMalformedCommand
-		}
-	default:
-		return "", protocol.ErrMalformedCommand
-	}
-
-	msg, err := c.Send(ctx, protocol.CmdGroup, strings.TrimSpace(kind+" "+username))
+// GroupCreate sends GROUP CREATE and returns the Group ID of the created group.
+func (c *Client) GroupCreate(ctx context.Context) (groupID string, err error) {
+	msg, err := c.Send(ctx, protocol.CmdGroup, protocol.GroupCreate)
 	if err != nil {
 		return "", err
 	}
-	if kind == protocol.GroupInvite || kind == protocol.GroupJoin {
-		groupID, ok := protocol.ParseKV(msg.Data)["group"]
-		if !ok || groupID == "" {
-			return "", fmt.Errorf("%w: %q", ErrUnexpectedServerResponse, msg.Data)
-		}
-		return groupID, nil
+	groupID, ok := protocol.ParseKV(msg.Data)["group"]
+	if !ok || groupID == "" {
+		return "", fmt.Errorf("%w: %q", ErrUnexpectedServerResponse, msg.Data)
 	}
+	return groupID, nil
+}
 
-	return "", nil
+// GroupJoin sends GROUP JOIN and returns the Group ID of the joined group.
+func (c *Client) GroupJoin(ctx context.Context, leader string) (groupID string, err error) {
+	if err := protocol.ValidateUsername(leader); err != nil {
+		return "", err
+	}
+	msg, err := c.Send(ctx, protocol.CmdGroup, protocol.GroupJoin+" "+leader)
+	if err != nil {
+		return "", err
+	}
+	groupID, ok := protocol.ParseKV(msg.Data)["group"]
+	if !ok || groupID == "" {
+		return "", fmt.Errorf("%w: %q", ErrUnexpectedServerResponse, msg.Data)
+	}
+	return groupID, nil
+}
+
+// GroupInvite sends GROUP INVITE command, invites the player name to the group.
+func (c *Client) GroupInvite(ctx context.Context, name string) error {
+	if err := protocol.ValidateUsername(name); err != nil {
+		return err
+	}
+	_, err := c.Send(ctx, protocol.CmdGroup, protocol.GroupInvite+" "+name)
+	return err
+}
+
+// GroupLeave sends GROUP LEAVE command.
+func (c *Client) GroupLeave(ctx context.Context) error {
+	_, err := c.Send(ctx, protocol.CmdGroup, protocol.GroupLeave)
+	return err
 }
