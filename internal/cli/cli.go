@@ -11,45 +11,52 @@ import (
 	"github.com/samarkarian/TheAnswerProtocol/internal/client"
 )
 
-type CLI struct {
+const (
+	quitTimeout    = 5 * time.Second // timeout before force quitting the client
+	commandTimeout = 5 * time.Second // timeout for all commands
+)
+
+type session struct {
 	mu  sync.Mutex
 	out io.Writer
-	in  io.Reader
+	c   *client.Client
 }
 
-func (cli *CLI) display(format string, a ...any) {
-	cli.mu.Lock()
-	defer cli.mu.Unlock()
-	_, _ = fmt.Fprintf(cli.out, format, a...)
+func (s *session) display(format string, a ...any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, _ = fmt.Fprintf(s.out, format, a...)
 }
 
-func (cli *CLI) quit(c *client.Client) {
-	ctx, close := context.WithTimeout(context.Background(), 2*time.Second)
-	defer close()
+func (s *session) quit() {
+	ctx, cancel := context.WithTimeout(context.Background(), quitTimeout)
+	defer cancel()
 
-	if err := c.Quit(ctx); err != nil {
-		cli.display("quit error: %s, exiting\n", err)
+	if err := s.c.Quit(ctx); err != nil {
+		s.display("quit error: %s, exiting\n", err)
 	}
 }
 
 func Run(ctx context.Context, c *client.Client, in io.Reader, out io.Writer) error {
 	lines := make(chan string)
-	cli := CLI{
+	s := session{
 		out: out,
-		in:  in,
+		c:   c,
 	}
 	go func() {
 		scanner := bufio.NewScanner(in)
 		for scanner.Scan() {
 			lines <- scanner.Text()
 		}
-		_ = scanner.Err()
+		if err := scanner.Err(); err != nil {
+			s.display("client: %s\n", err)
+		}
 		close(lines)
 	}()
 
 	go func() {
 		for evt := range c.Events() {
-			cli.display("%s\n", evt.Payload)
+			s.display("%s\n", evt.Payload)
 		}
 	}()
 
@@ -57,14 +64,14 @@ func Run(ctx context.Context, c *client.Client, in io.Reader, out io.Writer) err
 		select {
 		case line, ok := <-lines:
 			if !ok {
-				cli.quit(c)
+				s.quit()
 				return nil
 			}
-			if quit := sendCommand(ctx, c, &cli, line); quit {
+			if quit := s.sendCommand(ctx, line); quit {
 				return nil
 			}
 		case <-ctx.Done():
-			cli.quit(c)
+			s.quit()
 			return nil
 		case <-c.Done():
 			return c.Err()
