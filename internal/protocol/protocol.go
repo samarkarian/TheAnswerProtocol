@@ -70,6 +70,9 @@ const (
 	KindEvent   Kind = "EVT"
 )
 
+// TypeChat is the type of a chat event.
+const TypeChat = "CHAT"
+
 // ErrorCode struct contains the code and the associated error message
 type ErrorCode struct {
 	Code    int

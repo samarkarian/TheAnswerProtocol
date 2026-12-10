@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/samarkarian/TheAnswerProtocol/internal/client"
-	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
 const (
@@ -28,6 +27,12 @@ func (s *session) display(format string, a ...any) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_, _ = fmt.Fprintf(s.out, format, a...)
+}
+
+func (s *session) displayErr(err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, _ = fmt.Fprintf(s.out, "%s\n", err)
 }
 
 func (s *session) quit() {
@@ -60,46 +65,23 @@ func Run(ctx context.Context, c *client.Client, in io.Reader, out io.Writer) err
 		out: out,
 		c:   c,
 	}
+
+	// command reading
 	go func() {
 		scanner := bufio.NewScanner(in)
 		for scanner.Scan() {
 			lines <- scanner.Text()
 		}
 		if err := scanner.Err(); err != nil {
-			s.display("client: %s\n", err)
+			s.displayErr(err)
 		}
 		close(lines)
 	}()
 
+	// event reading
 	go func() {
 		for evt := range c.Events() {
-			switch evt.Type {
-			case protocol.PresenceEvent:
-				action, name, err := protocol.ParsePresence(evt.Payload)
-				if err != nil {
-					s.display("%s\n", err)
-					break
-				}
-				switch action {
-				case protocol.PresenceEnter:
-					s.display("%s entered the room\n", name)
-				case protocol.PresenceLeave:
-					s.display("%s left the room\n", name)
-				}
-			case "CHAT":
-				name, message, err := protocol.ParseChat(evt.Payload)
-				if err != nil {
-					s.display("%s\n", err)
-					break
-				}
-				s.display("[%s] %s: %s\n", evt.Category, name, message)
-			default:
-				if evt.Type != "" {
-					s.display("%s %s %s\n", evt.Category, evt.Type, evt.Payload)
-				} else {
-					s.display("%s %s\n", evt.Category, evt.Payload)
-				}
-			}
+			s.display("%s\n", formatEvent(evt))
 		}
 	}()
 
