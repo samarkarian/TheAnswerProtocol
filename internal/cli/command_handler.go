@@ -12,6 +12,9 @@ import (
 
 func sendCommand(ctx context.Context, c *client.Client, cli *CLI, line string) bool {
 	line = strings.TrimSpace(line)
+	if line == "" {
+		return false
+	}
 	keyword, msg, _ := strings.Cut(line, " ")
 	keyword = strings.ToUpper(keyword)
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
