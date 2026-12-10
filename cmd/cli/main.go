@@ -17,7 +17,7 @@ func run() int {
 	flag.Parse()
 	c, err := client.Dial(*addr)
 	if err != nil {
-		fmt.Printf("err: %v\n", err)
+		fmt.Fprintln(os.Stderr, "tap:", err)
 		return 1
 	}
 	defer func() { _ = c.Close() }()
@@ -26,7 +26,7 @@ func run() int {
 	defer cancel()
 	err = cli.Run(ctx, c, os.Stdin, os.Stdout)
 	if err != nil {
-		fmt.Printf("err: %v\n", err)
+		fmt.Fprintln(os.Stderr, "tap:", err)
 		return 1
 	}
 	return 0
