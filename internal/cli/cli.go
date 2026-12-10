@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"time"
 
 	"github.com/samarkarian/TheAnswerProtocol/internal/client"
 )
@@ -20,6 +21,15 @@ func (cli *CLI) display(format string, a ...any) {
 	cli.mu.Lock()
 	defer cli.mu.Unlock()
 	_, _ = fmt.Fprintf(cli.out, format, a...)
+}
+
+func (cli *CLI) quit(c *client.Client) {
+	ctx, close := context.WithTimeout(context.Background(), 2*time.Second)
+	defer close()
+
+	if err := c.Quit(ctx); err != nil {
+		cli.display("quit error: %s, exiting\n", err)
+	}
 }
 
 func Run(ctx context.Context, c *client.Client, in io.Reader, out io.Writer) error {
@@ -47,14 +57,14 @@ func Run(ctx context.Context, c *client.Client, in io.Reader, out io.Writer) err
 		select {
 		case line, ok := <-lines:
 			if !ok {
-				_ = c.Quit(ctx)
+				cli.quit(c)
 				return nil
 			}
 			if quit := sendCommand(ctx, c, &cli, line); quit {
 				return nil
 			}
 		case <-ctx.Done():
-			_ = c.Quit(context.Background())
+			cli.quit(c)
 			return nil
 		case <-c.Done():
 			return c.Err()

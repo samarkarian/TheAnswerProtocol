@@ -76,11 +76,8 @@ func sendCommand(ctx context.Context, c *client.Client, cli *CLI, line string) b
 			cli.display("%s\n", err)
 		}
 	case protocol.CmdQuit:
-		if err := c.Quit(ctx); err != nil {
-			cli.display("%s\n", err)
-		} else {
-			return true
-		}
+		cli.quit(c)
+		return true
 	case protocol.CmdGroup:
 		sub, name, err := protocol.ParseGroupArgs(msg)
 		if err != nil {
