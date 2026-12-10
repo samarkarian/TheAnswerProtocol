@@ -5,16 +5,20 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"sync"
 
 	"github.com/samarkarian/TheAnswerProtocol/internal/client"
 )
 
 type CLI struct {
+	mu  sync.Mutex
 	out io.Writer
 	in  io.Reader
 }
 
 func (cli *CLI) display(format string, a ...any) {
+	cli.mu.Lock()
+	defer cli.mu.Unlock()
 	_, _ = fmt.Fprintf(cli.out, format, a...)
 }
 
