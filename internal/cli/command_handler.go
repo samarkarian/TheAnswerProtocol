@@ -8,6 +8,7 @@ import (
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
+// sendCommand sends the command and reports whether the session must stop.
 func (s *session) sendCommand(ctx context.Context, line string) bool {
 	line = strings.TrimSpace(line)
 	if line == "" {
@@ -19,17 +20,30 @@ func (s *session) sendCommand(ctx context.Context, line string) bool {
 	defer cancel()
 	switch keyword {
 	case protocol.CmdChat:
-		scope, msg, _ := strings.Cut(msg, " ")
-		if err := s.c.Chat(ctx, scope, msg); err != nil {
+		scope, text, _ := strings.Cut(msg, " ")
+		if err := s.c.Chat(ctx, scope, text); err != nil {
 			s.display("%s\n", err)
 		}
 	case protocol.CmdConnect:
 		if err := s.c.Connect(ctx, msg); err != nil {
 			s.display("%s\n", err)
+			break
 		}
+		s.display("Welcome to the server %s!\n", s.c.Name())
 	case protocol.CmdLook:
-		if _, err := s.c.Look(ctx); err != nil {
+		look, err := s.c.Look(ctx)
+		if err != nil {
 			s.display("%s\n", err)
+			break
+		}
+		s.display("> Room name: %s\n", look.Room.Name)
+		s.display("> Room description: %s\n", look.Room.Description)
+		s.display("> Player(s) in the room: %s\n", strings.Join(look.Players, ", "))
+		if len(look.NPCs) > 0 {
+			s.display("> NPC(s) in the room: %s\n", strings.Join(look.NPCs, ", "))
+		}
+		if len(look.Items) > 0 {
+			s.display("> Item(s) in the room: %s\n", strings.Join(look.Items, ", "))
 		}
 	case protocol.CmdMove:
 		dir, ok := direction.Parse(msg)
@@ -37,45 +51,90 @@ func (s *session) sendCommand(ctx context.Context, line string) bool {
 			s.display("invalid direction: %q\n", msg)
 			break
 		}
-		if _, err := s.c.Move(ctx, dir); err != nil {
+		roomID, err := s.c.Move(ctx, dir)
+		if err != nil {
 			s.display("%s\n", err)
+			break
 		}
+		s.display("You've entered %s.\n", roomID)
 	case protocol.CmdTalk:
-		if _, err := s.c.Talk(ctx, msg); err != nil {
+		dialogue, err := s.c.Talk(ctx, msg)
+		if err != nil {
 			s.display("%s\n", err)
+			break
 		}
+		s.display("%s: %s\n", msg, dialogue)
 	case protocol.CmdWho:
-		if _, err := s.c.Who(ctx); err != nil {
+		players, err := s.c.Who(ctx)
+		if err != nil {
 			s.display("%s\n", err)
+			break
 		}
+		s.display("%d player(s) online.\n", players)
 	case protocol.CmdTake:
-		if _, err := s.c.Take(ctx, msg); err != nil {
+		itemID, err := s.c.Take(ctx, msg)
+		if err != nil {
 			s.display("%s\n", err)
+			break
 		}
+		s.display("+1 %s\n", itemID)
 	case protocol.CmdDrop:
-		if _, err := s.c.Drop(ctx, msg); err != nil {
+		itemID, err := s.c.Drop(ctx, msg)
+		if err != nil {
 			s.display("%s\n", err)
+			break
 		}
+		s.display("-1 %s\n", itemID)
 	case protocol.CmdInventory:
-		if _, err := s.c.Inventory(ctx); err != nil {
+		inventory, err := s.c.Inventory(ctx)
+		if err != nil {
 			s.display("%s\n", err)
+			break
+		}
+		if len(inventory) > 0 {
+			s.display("Inventory: %s\n", strings.Join(inventory, ", "))
+		} else {
+			s.display("Inventory is empty.\n")
 		}
 	case protocol.CmdStatus:
-		if _, err := s.c.Status(ctx); err != nil {
+		playerStatus, err := s.c.Status(ctx)
+		if err != nil {
 			s.display("%s\n", err)
+			break
 		}
+		s.display("%d/%dhp, status: %s\n", playerStatus.HP, playerStatus.MaxHP, playerStatus.Status)
 	case protocol.CmdQuest:
-		if _, err := s.c.Quest(ctx, msg); err != nil {
+		questOffer, err := s.c.Quest(ctx, msg)
+		if err != nil {
 			s.display("%s\n", err)
+			break
 		}
+		s.display("Quest ID: %s\n", questOffer.QuestID)
+		s.display("Quest description: %s\n", questOffer.Description)
+		s.display("Quest reward: %s\n", questOffer.Reward)
+		s.display("Quest status: %s\n", questOffer.Status)
 	case protocol.CmdQuests:
-		if _, err := s.c.Quests(ctx); err != nil {
+		progression, err := s.c.Quests(ctx)
+		if err != nil {
 			s.display("%s\n", err)
+			break
+		}
+		s.display("Quests:\n")
+		for _, questProgression := range progression {
+			s.display("Quest ID: %s\n", questProgression.QuestID)
+			s.display("Quest progress: %s\n", questProgression.Progress)
+			s.display("Quest status: %s\n", questProgression.Status)
 		}
 	case protocol.CmdAttack:
-		if _, err := s.c.Attack(ctx, msg); err != nil {
+		attack, err := s.c.Attack(ctx, msg)
+		if err != nil {
 			s.display("%s\n", err)
+			break
 		}
+		s.display("Attack on %s:\n", msg)
+		s.display("You dealt %d damage\n", attack.Damage)
+		s.display("npc: %d / you: %dhp\n", attack.TargetHP, attack.AttackerHP)
+		s.display("status: %s\n", attack.Status)
 	case protocol.CmdQuit:
 		s.quit()
 		return true
@@ -87,29 +146,39 @@ func (s *session) sendCommand(ctx context.Context, line string) bool {
 		}
 		switch sub {
 		case protocol.GroupCreate:
-			if _, err := s.c.GroupCreate(ctx); err != nil {
+			groupID, err := s.c.GroupCreate(ctx)
+			if err != nil {
 				s.display("%s\n", err)
+				break
 			}
+			s.display("You've created a group (id: %s)\n", groupID)
 		case protocol.GroupInvite:
 			if err := s.c.GroupInvite(ctx, name); err != nil {
 				s.display("%s\n", err)
+				break
 			}
+			s.display("Invitation sent.\n")
 		case protocol.GroupJoin:
-			if _, err := s.c.GroupJoin(ctx, name); err != nil {
+			groupID, err := s.c.GroupJoin(ctx, name)
+			if err != nil {
 				s.display("%s\n", err)
+				break
 			}
+			s.display("You've joined a group (id: %s)\n", groupID)
 		case protocol.GroupLeave:
 			if err := s.c.GroupLeave(ctx); err != nil {
 				s.display("%s\n", err)
+				break
 			}
+			s.display("You've left the group.\n")
 		}
 	default:
-		msg, err := s.c.Send(ctx, keyword, msg)
+		resp, err := s.c.Send(ctx, keyword, msg)
 		if err != nil {
 			s.display("%s\n", err)
 			return false
 		}
-		s.display("%s\n", msg.Data)
+		s.display("%s\n", resp.Data)
 	}
 	return false
 }
