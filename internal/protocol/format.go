@@ -46,6 +46,26 @@ func FormatOKJSON(v any) (string, error) {
 	return s + "\n", nil
 }
 
+func FormatJSON(v any) (string, error) {
+
+	var buffer bytes.Buffer
+	encoder := json.NewEncoder(&buffer)
+	encoder.SetEscapeHTML(false)
+
+	err := encoder.Encode(v)
+	if err != nil {
+		return "", err
+	}
+
+	s := strings.TrimSuffix(buffer.String(), "\n")
+	err = ValidateLine(s)
+	if err != nil {
+		return "", err
+	}
+
+	return s, nil
+}
+
 func FormatErr(e ErrorCode) string {
 
 	return fmt.Sprintf("%s %d %s\n", KindErr, e.Code, e.Message)

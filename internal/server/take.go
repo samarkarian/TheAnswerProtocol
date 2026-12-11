@@ -10,10 +10,10 @@ import (
 	"github.com/samarkarian/TheAnswerProtocol/internal/world"
 )
 
-func removeItem(items []string, target string) []string {
+func removeEntity(entity []string, target string) []string {
 	result := []string{}
 
-	for _, item := range items {
+	for _, item := range entity {
 		if item != target {
 			result = append(result, item)
 		}
@@ -72,7 +72,7 @@ func take(gameServer *GameServer, item string, player *Player) string {
 		return protocol.FormatErr(protocol.ErrMaxItemsInInventory)
 	}
 
-	dataRoom.Items = removeItem(dataRoom.Items, dataItem.ID)
+	dataRoom.Items = removeEntity(dataRoom.Items, dataItem.ID)
 	player.inventory = append(player.inventory, dataItem.ID)
 
 	response, err := protocol.FormatOK(fmt.Sprintf("%s=%s", protocol.FieldTaken, dataItem.ID))

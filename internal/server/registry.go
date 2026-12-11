@@ -10,11 +10,25 @@ var ErrNameAlreadyUsed = errors.New("name already used")
 type Registry struct {
 	mu      sync.RWMutex
 	players map[string]*Player
+	enemies map[string]*Enemy
 }
 
 func newRegistry() *Registry {
 	return &Registry{
 		players: make(map[string]*Player),
+		enemies: make(map[string]*Enemy),
+	}
+}
+
+type Enemy struct {
+	hp    int
+	alive bool
+}
+
+func newEnemy(hp int) *Enemy {
+	return &Enemy{
+		hp:    hp,
+		alive: true,
 	}
 }
 

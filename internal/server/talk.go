@@ -10,6 +10,15 @@ import (
 	"github.com/samarkarian/TheAnswerProtocol/internal/world"
 )
 
+func npcIsPresent(registry *Registry, npcID string) bool {
+
+	enemy, ok := registry.enemies[npcID]
+	if !ok {
+		return true
+	}
+	return enemy.alive
+}
+
 func npcInRoom(gameServer *GameServer, npcId string, player *Player) (*world.NPC, bool) {
 
 	dataRoom, ok := gameServer.Game.Room(player.currentRoom)
@@ -24,7 +33,9 @@ func npcInRoom(gameServer *GameServer, npcId string, player *Player) (*world.NPC
 			return nil, false
 		}
 		if strings.EqualFold(dataNpc.ID, npcId) || strings.EqualFold(dataNpc.Name, npcId) {
-			return dataNpc, true
+			if npcIsPresent(gameServer.Registry, dataNpc.ID) {
+				return dataNpc, true
+			}
 		}
 	}
 
@@ -36,6 +47,9 @@ func talk(gameServer *GameServer, npcId string, player *Player) string {
 	if protocol.ParseNoArgs(npcId) {
 		return protocol.FormatErr(protocol.ErrBadRequest)
 	}
+
+	gameServer.Registry.mu.RLock()
+	defer gameServer.Registry.mu.RUnlock()
 
 	dataNpc, ok := npcInRoom(gameServer, npcId, player)
 	if !ok {

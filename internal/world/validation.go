@@ -378,6 +378,9 @@ func (w *World) Validate() error {
 	if w.Player.RespawnHP <= 0 {
 		errs = append(errs, fmt.Errorf("%w: player respawn_hp cannot be less than or equal to 0", ErrInvalidStat))
 	}
+	if w.Player.MaxHP <= 0 {
+		errs = append(errs, fmt.Errorf("%w: player max_hp cannot be less than or equal to 0", ErrInvalidStat))
+	}
 
 	// rooms must be fixed before running checkReachable and checkLoop
 	if err := errors.Join(mapErrs...); err != nil {

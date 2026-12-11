@@ -73,7 +73,7 @@ func square() World {
 
 	return World{
 		Spawn:  "loc.a",
-		Player: PlayerStats{Stats: Stats{HP: 100, Attack: 10, Defense: 5}, RespawnHP: 50},
+		Player: PlayerStats{Stats: Stats{HP: 100, Attack: 10, Defense: 5}, RespawnHP: 50, MaxHP: 100},
 		Rooms:  rooms,
 		Items: []Item{
 			newItem("item.coffee", true),
@@ -421,6 +421,12 @@ func TestValidate(t *testing.T) {
 			mutate:    func(t *testing.T, w *World) { w.Player.RespawnHP = 0 },
 			wantErrs:  []error{ErrInvalidStat},
 			wantInMsg: []string{"respawn_hp"},
+		},
+		{
+			name:      "player with zero max_hp",
+			mutate:    func(t *testing.T, w *World) { w.Player.MaxHP = 0 },
+			wantErrs:  []error{ErrInvalidStat},
+			wantInMsg: []string{"max_hp"},
 		},
 
 		// Quests: common fields

@@ -9,16 +9,16 @@ import (
 
 var ErrRoomNotFound = errors.New("room not found")
 
-func look(gameServer *GameServer, currentRoom string, commandArgs string) (string, error) {
+func look(gameServer *GameServer, commandArgs string, player *Player) (string, error) {
 
 	ok := protocol.ParseNoArgs(commandArgs)
 	if !ok {
 		return protocol.FormatErr(protocol.ErrBadRequest), nil
 	}
 
-	dataRoom, ok := gameServer.Game.Room(currentRoom)
+	dataRoom, ok := gameServer.Game.Room(player.currentRoom)
 	if !ok {
-		return "", ErrRoomNotFound
+		return protocol.FieldEmpty, ErrRoomNotFound
 	}
 
 	lookRoom := protocol.Room{
@@ -29,25 +29,31 @@ func look(gameServer *GameServer, currentRoom string, commandArgs string) (strin
 	}
 
 	players := []string{}
-	for _, player := range gameServer.Registry.getPlayersInRoom(currentRoom) {
+	for _, player := range gameServer.Registry.getPlayersInRoom(player.currentRoom) {
 		players = append(players, player.name)
 	}
 
 	gameServer.Registry.mu.RLock()
+	defer gameServer.Registry.mu.RUnlock()
+
 	dataRoomItems := slices.Clone(dataRoom.Items)
 
+	npcs := []string{}
+	for _, npc := range dataRoom.NPCs {
+		if npcIsPresent(gameServer.Registry, npc) {
+			npcs = append(npcs, npc)
+		}
+	}
 	lookResponse := protocol.LookResponse{
 		Room:    lookRoom,
 		Players: players,
 		Items:   dataRoomItems,
-		NPCs:    dataRoom.NPCs,
+		NPCs:    npcs,
 	}
-
-	gameServer.Registry.mu.RUnlock()
 
 	response, err := protocol.FormatOKJSON(lookResponse)
 	if err != nil {
-		return "", err
+		return protocol.FieldEmpty, err
 	}
 
 	return response, nil

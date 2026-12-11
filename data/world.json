@@ -2,9 +2,10 @@
     "spawn": "loc.hall",
     "player": {
         "hp": 100,
+        "max_hp": 100,
+        "respawn_hp": 50,
         "attack": 10,
-        "defense": 5,
-        "respawn_hp": 50
+        "defense": 5
     },
     "rooms": [
         {
@@ -17,7 +18,7 @@
                 "south": "loc.outside",
                 "west": "loc.wc"
             },
-            "items": [],
+            "items": ["item.meal_ticket"],
             "npcs": ["npc.security_guard"]
         },
         {
@@ -156,49 +157,60 @@
             "id": "item.coffee",
             "name": "Coffee",
             "description": "A hot cup of coffee. Restores 30 HP.",
-            "obtainable": true
+            "obtainable": true,
+            "consumable": true,
+            "heal": 30
         },
         {
             "id": "item.usb_key",
             "name": "USB Key",
             "description": "A USB key with a Bocal sticker on it.",
-            "obtainable": true
+            "obtainable": true,
+            "consumable": false
         },
         {
             "id": "item.signed_form",
             "name": "Signed Form",
             "description": "A form signed by a peer tutor, addressed to the security guard.",
-            "obtainable": true
+            "obtainable": true,
+            "consumable": false
         },
         {
             "id": "item.broom",
             "name": "Broom",
             "description": "Not a sword, but it will do against a cockroach.",
-            "obtainable": true
+            "obtainable": true,
+            "consumable": false
         },
         {
             "id": "item.vending_machine",
             "name": "Vending Machine",
             "description": "Far too heavy to carry. It hums softly.",
-            "obtainable": false
+            "obtainable": false,
+            "consumable": false
         },
         {
             "id": "item.meal_ticket",
             "name": "Meal Ticket",
             "description": "A free meal, offered by the Bocal.",
-            "obtainable": true
+            "obtainable": true,
+            "consumable": true,
+            "attack": 5,
+            "defense": 5
         },
         {
             "id": "item.cleaning_gloves",
             "name": "Cleaning Gloves",
             "description": "Thick gloves from the janitor. Nothing bites through them.",
-            "obtainable": true
+            "obtainable": true,
+            "consumable": false
         },
         {
             "id": "item.locker_key",
             "name": "Locker Key",
             "description": "The key to a locker in the hall, given by the peer tutor.",
-            "obtainable": true
+            "obtainable": true,
+            "consumable": false
         }
     ],
     "npcs": [
@@ -211,7 +223,13 @@
                 "The clusters are upstairs, past the Bocal.",
                 "Nothing to report at the entrance."
             ],
-            "hostile": false
+            "hostile": true,
+            "stats": {
+                "hp": 50,
+                "attack": 10,
+                "defense": 4
+            },
+            "respawn": 5
         },
         {
             "id": "npc.bocal_staff",

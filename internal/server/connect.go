@@ -16,7 +16,7 @@ var (
 
 func validateConnect(player *Player, commandArgs string) error {
 
-	if player.name != "" {
+	if player.name != protocol.FieldEmpty {
 		return ErrPlayerAlreadyConnected
 	}
 
@@ -42,6 +42,8 @@ func initializePlayer(player *Player, gameServer *GameServer) {
 	gameServer.Registry.mu.Lock()
 	player.currentRoom = gameServer.Game.Spawn
 	player.hp = gameServer.Game.Player.HP
+	player.attack = gameServer.Game.Player.Attack
+	player.defense = gameServer.Game.Player.Defense
 	gameServer.Registry.mu.Unlock()
 
 }
@@ -62,7 +64,7 @@ func sendConnectResponse(player *Player) error {
 
 func notifyPlayerConnected(player *Player, gameServer *GameServer) error {
 
-	if err := notifyRoomChange(gameServer.Registry, player, ""); err != nil {
+	if err := notifyRoomChange(gameServer.Registry, player, protocol.FieldEmpty); err != nil {
 		return err
 	}
 

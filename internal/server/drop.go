@@ -49,7 +49,7 @@ func drop(gameServer *GameServer, item string, player *Player) string {
 	}
 
 	dataRoom.Items = append(dataRoom.Items, dataItem.ID)
-	player.inventory = removeItem(player.inventory, dataItem.ID)
+	player.inventory = removeEntity(player.inventory, dataItem.ID)
 
 	response, err := protocol.FormatOK(fmt.Sprintf("%s=%s", protocol.FieldDropped, dataItem.ID))
 	if err != nil {
