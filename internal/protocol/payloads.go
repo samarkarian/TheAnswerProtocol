@@ -27,11 +27,18 @@ type AttackResult struct {
 	Status     string `json:"status"`
 }
 
+type AttackEvent struct {
+	Attacker string `json:"attacker"`
+	Target   string `json:"target"`
+}
+
 // STATUS
 type PlayerStatus struct {
-	HP     int    `json:"hp"`
-	MaxHP  int    `json:"max_hp"`
-	Status string `json:"status"`
+	HP      int    `json:"hp"`
+	MaxHP   int    `json:"max_hp"`
+	Status  string `json:"status"`
+	Attack  int    `json:"attack"`
+	Defense int    `json:"defense"`
 }
 
 // QUEST

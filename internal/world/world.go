@@ -13,6 +13,7 @@ type Stats struct {
 type PlayerStats struct {
 	Stats
 	RespawnHP int `json:"respawn_hp"` // HP given back to a player after death
+	MaxHP     int `json:"max_hp"`
 }
 
 // Room defines a Room data
@@ -31,6 +32,10 @@ type Item struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Obtainable  bool   `json:"obtainable"`
+	Consumable  bool   `json:"consumable"`
+	Attack      int    `json:"attack"`
+	Defense     int    `json:"defense"`
+	Heal        int    `json:"heal"`
 }
 
 // NPC defines a NPC data

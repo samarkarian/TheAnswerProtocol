@@ -48,7 +48,7 @@ func move(gameServer *GameServer, commandArgs string, player *Player) (string, s
 
 	dataRoom, ok := gameServer.Game.Room(activeRoom)
 	if !ok {
-		return "", activeRoom, ErrRoomNotFound
+		return protocol.FieldEmpty, activeRoom, ErrRoomNotFound
 	}
 
 	if protocol.ParseNoArgs(commandArgs) {
@@ -65,10 +65,14 @@ func move(gameServer *GameServer, commandArgs string, player *Player) (string, s
 		return protocol.FormatErr(protocol.ErrNoExit), activeRoom, nil
 	}
 
+	if player.target != protocol.FieldEmpty {
+		player.target = protocol.FieldEmpty
+	}
+
 	s := fmt.Sprintf("%s=%s", protocol.FieldRoom, nextRoom)
 	response, err := protocol.FormatOK(s)
 	if err != nil {
-		return "", activeRoom, err
+		return protocol.FieldEmpty, activeRoom, err
 	}
 
 	player.currentRoom = nextRoom

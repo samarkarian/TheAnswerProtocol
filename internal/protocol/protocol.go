@@ -13,6 +13,7 @@ const (
 	CmdGroup     = "GROUP"
 	CmdTake      = "TAKE"
 	CmdDrop      = "DROP"
+	CmdUse       = "USE"
 	CmdInventory = "INVENTORY"
 	CmdTalk      = "TALK"
 	CmdAttack    = "ATTACK"
@@ -50,11 +51,23 @@ const (
 )
 
 const (
-	FieldRoom    = "room"
-	FieldPlayers = "players"
-	FieldTaken   = "taken"
-	FieldDropped = "dropped"
-	FieldItems   = "item"
+	FieldRoom     = "room"
+	FieldPlayers  = "players"
+	FieldTaken    = "taken"
+	FieldDropped  = "dropped"
+	FieldItems    = "item"
+	FieldHealthy  = "healthy"
+	FieldCombat   = "combat"
+	FieldEmpty    = ""
+	FieldVictory  = "victory"
+	FieldDefeated = "defeated"
+)
+
+const (
+	EvtCombat   = "COMBAT"
+	EvtResult   = "RESULT"
+	EvtDefeated = "DEFEATED"
+	EvtRespawn  = "RESPAWN"
 )
 
 // Kind is the type of a line sent by the server.
@@ -88,11 +101,12 @@ var (
 	ErrNotAuthenticated    = ErrorCode{403, "NOT_AUTHENTICATED"}
 	ErrItemNotFound        = ErrorCode{404, "ITEM_NOT_FOUND"}
 	ErrItemNotObtainable   = ErrorCode{404, "ITEM_NOT_OBTAINABLE"}
+	ErrItemNotConsumable   = ErrorCode{404, "ITEM_NOT_CONSUMABLE"}
 	ErrItemNotInInventory  = ErrorCode{404, "ITEM_NOT_IN_INVENTORY"}
-	ErrMaxItemsInInventory = ErrorCode{407, "MAX_ITEMS_IN_INVENTORY"}
 	ErrNPCNotFound         = ErrorCode{404, "NPC_NOT_FOUND"}
 	ErrNPCNotHostile       = ErrorCode{405, "NPC_NOT_HOSTILE"}
 	ErrNoQuestAvailable    = ErrorCode{406, "NO_QUEST_AVAILABLE"}
+	ErrMaxItemsInInventory = ErrorCode{407, "MAX_ITEMS_IN_INVENTORY"}
 	ErrConnectionFailed    = ErrorCode{900, "CONNECTION_FAILED"}
 	ErrSendFailed          = ErrorCode{901, "SEND_FAILED"}
 )

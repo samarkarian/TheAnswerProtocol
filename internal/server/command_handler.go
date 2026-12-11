@@ -10,7 +10,7 @@ import (
 
 func requireAuthentication(command protocol.Command, player *Player) bool {
 
-	if command.Name != "CONNECT" && command.Name != "QUIT" && player.name == "" {
+	if command.Name != "CONNECT" && command.Name != "QUIT" && player.name == protocol.FieldEmpty {
 		if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrNotAuthenticated)); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
@@ -33,7 +33,7 @@ func handleConnection(player *Player, gameServer *GameServer) {
 	}()
 
 	defer func() {
-		if player.name != "" {
+		if player.name != protocol.FieldEmpty {
 			if err := gameServer.Registry.remove(player.name); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 			}
@@ -58,7 +58,7 @@ func handleConnection(player *Player, gameServer *GameServer) {
 				return
 			}
 		case protocol.CmdLook:
-			response, err := look(gameServer, player.currentRoom, command.Args)
+			response, err := look(gameServer, command.Args, player)
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				response = protocol.FormatErr(protocol.ErrSendFailed)
@@ -106,6 +106,12 @@ func handleConnection(player *Player, gameServer *GameServer) {
 				fmt.Fprintln(os.Stderr, err)
 				return
 			}
+		case protocol.CmdUse:
+			response := use(command.Args, player, gameServer)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return
+			}
 		case protocol.CmdInventory:
 			response := inventoryPlayer(player)
 			if _, err := fmt.Fprint(player.conn, response); err != nil {
@@ -113,15 +119,30 @@ func handleConnection(player *Player, gameServer *GameServer) {
 				return
 			}
 		case protocol.CmdTalk:
-			if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
+			response := talk(gameServer, command.Args, player)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
+				fmt.Fprintln(os.Stderr, err)
 				return
 			}
 		case protocol.CmdAttack:
-			if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
+			response, event, deathEvents := attack(gameServer, command.Args, player)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
+				fmt.Fprintln(os.Stderr, err)
 				return
 			}
+			if event != protocol.FieldEmpty {
+				combatEvent(event, gameServer, player, true)
+			}
+			if deathEvents != protocol.FieldEmpty {
+				combatEvent(deathEvents, gameServer, player, false)
+			}
+			if player.hp == 0 {
+				respawnPlayer(gameServer, player)
+			}
 		case protocol.CmdStatus:
-			if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrBadRequest)); err != nil {
+			response := status(player, gameServer)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
+				fmt.Fprintln(os.Stderr, err)
 				return
 			}
 		case protocol.CmdQuest:

@@ -14,6 +14,16 @@ type GameServer struct {
 	Registry *Registry
 }
 
+func loadHostileEnemies(gameServer *GameServer) {
+
+	for _, npc := range gameServer.Game.NPCs {
+		if npc.Hostile {
+			hostileEnemy := newEnemy(npc.Stats.HP)
+			gameServer.Registry.enemies[npc.ID] = hostileEnemy
+		}
+	}
+}
+
 func loadGameData() (*world.World, error) {
 
 	game, err := world.Load("data/world.json")
@@ -38,6 +48,8 @@ func Start() error {
 		Game:     game,
 		Registry: newRegistry(),
 	}
+
+	loadHostileEnemies(&gameServer)
 
 	ln, err := net.Listen("tcp", "0.0.0.0:4243")
 	if err != nil {

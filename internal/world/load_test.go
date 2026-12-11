@@ -27,7 +27,7 @@ const (
 	itemJSON   = `{"id": "item.key", "name": "Key", "description": "x", "obtainable": true}`
 	npcJSON    = `{"id": "npc.guard", "name": "Guard", "description": "x", "dialogue": [], "hostile": false}`
 	questJSON  = `{"id": "quest.q", "giver": "npc.guard", "type": "fetch", "description": "x", "target": "item.key", "count": 1, "reward": "item.key"}`
-	playerJSON = `{"hp": 100, "attack": 10, "defense": 5, "respawn_hp": 50}`
+	playerJSON = `{"hp": 100, "attack": 10, "defense": 5, "respawn_hp": 50, "max_hp": 100}`
 )
 
 // worldWith returns a minimal world file in which one section is replaced by value.

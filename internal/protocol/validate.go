@@ -2,6 +2,7 @@ package protocol
 
 import (
 	"errors"
+	"strings"
 	"unicode"
 	"unicode/utf8"
 )
@@ -37,15 +38,18 @@ func ValidateLine(line string) error {
 	return nil
 }
 
-// ValidateUsername returns ErrInvalidUsername if name is empty or contains a space.
+// ValidateUsername returns ErrInvalidUsername if name is empty, contains a space or start by "npc.".
 func ValidateUsername(name string) error {
-	if name == "" {
+	if name == FieldEmpty {
 		return ErrInvalidUsername
 	}
 	for _, r := range name {
 		if unicode.IsSpace(r) {
 			return ErrInvalidUsername
 		}
+	}
+	if strings.HasPrefix(strings.ToLower(name), "npc.") {
+		return ErrInvalidUsername
 	}
 	return nil
 }

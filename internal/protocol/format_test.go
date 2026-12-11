@@ -61,8 +61,8 @@ func TestFormatOKJSON(t *testing.T) {
 	}{
 		{
 			"STATUS",
-			PlayerStatus{HP: 80, MaxHP: 100, Status: "healthy"},
-			`OK {"hp":80,"max_hp":100,"status":"healthy"}` + "\n",
+			PlayerStatus{HP: 80, MaxHP: 100, Status: "healthy", Attack: 10, Defense: 5},
+			`OK {"hp":80,"max_hp":100,"status":"healthy","attack":10,"defense":5}` + "\n",
 			false,
 		},
 		{
@@ -105,7 +105,7 @@ func TestFormatOKJSON(t *testing.T) {
 			// json.Marshal escapes it: the result stays on one line
 			"newline inside a string",
 			PlayerStatus{HP: 1, MaxHP: 1, Status: "a\nb"},
-			`OK {"hp":1,"max_hp":1,"status":"a\nb"}` + "\n",
+			`OK {"hp":1,"max_hp":1,"status":"a\nb","attack":0,"defense":0}` + "\n",
 			false,
 		},
 		{

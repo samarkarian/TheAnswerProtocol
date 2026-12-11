@@ -13,6 +13,10 @@ type Player struct {
 	name        string
 	currentRoom string
 	inventory   []string
+	hp          int
+	attack      int
+	defense     int
+	target      string
 }
 
 func newPlayer(conn net.Conn) *Player {
@@ -41,7 +45,7 @@ func statsPlayers(registry *Registry) error {
 	allPlayers := getPlayers(registry)
 
 	s := fmt.Sprintf("%s=%d", protocol.FieldPlayers, len(allPlayers))
-	response, err := protocol.FormatEvent(protocol.ScopeStats, "", s)
+	response, err := protocol.FormatEvent(protocol.ScopeStats, protocol.FieldEmpty, s)
 	if err != nil {
 		return err
 	}
