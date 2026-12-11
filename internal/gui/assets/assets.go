@@ -1,25 +1,32 @@
+// Package assets provides the images and the window icon embedded in the
+// GUI binary.
 package assets
 
 import (
 	"embed"
+	"fmt"
+	"image"
+	_ "image/png"
 
-	"fyne.io/fyne/v2"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 )
 
-//go:embed icon.png
-var iconPNG []byte
+//go:embed icon.png images
+var files embed.FS
 
-var Icon = fyne.NewStaticResource("icon.png", iconPNG)
-
-//go:embed images
-var images embed.FS
-
-func Image(name string) (fyne.Resource, error) {
-	bytes, err := images.ReadFile(name)
-
+// Image loads the embedded PNG file at path, relative to this package's
+// directory: "icon.png" for the window icon, "images/<name>.png" for the
+// game images. It returns the image ready to draw with Ebitengine and the
+// decoded image (for ebiten.SetWindowIcon).
+//
+// Image decodes the file on every call: load each image once at startup,
+// never from Draw.
+func Image(path string) (*ebiten.Image, image.Image, error) {
+	eImg, img, err := ebitenutil.NewImageFromFileSystem(files, path)
 	if err != nil {
-		return nil, err
+		return nil, nil, fmt.Errorf("assets: load %s: %w", path, err)
 	}
 
-	return fyne.NewStaticResource(name, bytes), nil
+	return eImg, img, nil
 }

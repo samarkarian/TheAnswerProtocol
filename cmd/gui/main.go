@@ -1,7 +1,9 @@
 package main
 
-import "github.com/samarkarian/TheAnswerProtocol/internal/gui"
+import (
+	_ "image/png"
+)
 
 func main() {
-	gui.Display()
+
 }
