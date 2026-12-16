@@ -20,19 +20,33 @@ const (
 
 type game struct {
 	addr string
+
+	walls []rect
+	p     player
 }
 
 func (g *game) Update() error {
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 		return ebiten.Termination
 	}
+	g.p.move(
+		ebiten.IsKeyPressed(ebiten.KeyArrowUp) || ebiten.IsKeyPressed(ebiten.KeyW),
+		ebiten.IsKeyPressed(ebiten.KeyDown) || ebiten.IsKeyPressed(ebiten.KeyS),
+		ebiten.IsKeyPressed(ebiten.KeyArrowLeft) || ebiten.IsKeyPressed(ebiten.KeyA),
+		ebiten.IsKeyPressed(ebiten.KeyArrowRight) || ebiten.IsKeyPressed(ebiten.KeyD),
+		g.walls,
+	)
 	return nil
 }
 
 func (g *game) Draw(screen *ebiten.Image) {
 	screen.Fill(color.RGBA{20, 20, 50, 255})
-	vector.FillRect(screen, 0, 0, 300, 100, color.RGBA{255, 255, 255, 255}, true)
-	ebitenutil.DebugPrint(screen, fmt.Sprintf("TPS: %.0f\nFPS: %.0f\naddr: %s", ebiten.ActualTPS(), ebiten.ActualFPS(), g.addr))
+	for _, r := range g.walls {
+		vector.FillRect(screen, float32(r.x), float32(r.y), float32(r.w), float32(r.h), color.RGBA{255, 255, 255, 255}, true)
+	}
+	vector.FillRect(screen, float32(g.p.r.x), float32(g.p.r.y), float32(g.p.r.w), float32(g.p.r.h), color.RGBA{255, 0, 0, 255}, true)
+	ebitenutil.DebugPrint(screen, fmt.Sprintf("TPS: %.0f\nFPS: %.0f\naddr: %s\nx, y: %.2f, %.2f",
+		ebiten.ActualTPS(), ebiten.ActualFPS(), g.addr, g.p.r.x, g.p.r.y))
 }
 
 func (g *game) Layout(_, _ int) (int, int) {
@@ -52,9 +66,16 @@ func Run(addr string) error {
 	ebiten.SetWindowIcon([]image.Image{img})
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowSize(screenWidth, screenHeight)
+
 	g := &game{
 		addr: addr,
-	}
+		p:    player{rect{400, 400, 20, 80}},
+		walls: []rect{
+			{300, 300, 300, 5},
+			{300, 300, 5, 300},
+			{300, 600, 280, 5},
+			{600, 300, 5, 300},
+		}}
 	if err := ebiten.RunGame(g); err != nil {
 		return fmt.Errorf("gui: run game: %w", err)
 	}
