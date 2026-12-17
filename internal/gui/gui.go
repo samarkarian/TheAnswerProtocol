@@ -40,6 +40,16 @@ func drawLabel(dst *ebiten.Image, e entity, face *text.GoTextFace) {
 	text.Draw(dst, e.id, face, op)
 }
 
+func drawButton(dst *ebiten.Image, label string, r rect, face *text.GoTextFace, bgColor, fgColor color.Color) {
+	fillRect(dst, r, bgColor)
+	op := &text.DrawOptions{}
+	op.PrimaryAlign = text.AlignCenter
+	op.SecondaryAlign = text.AlignCenter
+	op.ColorScale.ScaleWithColor(fgColor)
+	op.GeoM.Translate(r.x+r.w/2, r.y+r.h/2)
+	text.Draw(dst, label, face, op)
+}
+
 func (g *game) Draw(dst *ebiten.Image) {
 	g.current.draw(dst)
 }
@@ -77,14 +87,8 @@ func Run(addr string, debug bool) error {
 		titleFace: &text.GoTextFace{Source: titleSrc, Size: 32},
 	}
 
-	m := &menuScreen{
-		addr:  addr,
-		debug: debug,
-		fonts: f,
-	}
-
 	g := &game{
-		current: m,
+		current: newMenuScreen(addr, f, debug),
 	}
 	if err := ebiten.RunGame(g); err != nil {
 		return fmt.Errorf("gui: run game: %w", err)
