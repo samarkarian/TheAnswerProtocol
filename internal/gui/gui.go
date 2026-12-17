@@ -9,9 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
-	"github.com/samarkarian/TheAnswerProtocol/internal/direction"
 	"github.com/samarkarian/TheAnswerProtocol/internal/gui/assets"
-	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
 const (
@@ -20,12 +18,7 @@ const (
 )
 
 type game struct {
-	addr string
-
 	current screen
-
-	debug bool
-	fonts fonts
 }
 
 func (g *game) Update() error {
@@ -84,41 +77,14 @@ func Run(addr string, debug bool) error {
 		titleFace: &text.GoTextFace{Source: titleSrc, Size: 32},
 	}
 
-	ps := &playScreen{
-		p: player{
-			rect{
-				defaultRoomTopX + defaultRoomWidth/2 - playerWidth/2,
-				defaultRoomTopY + defaultRoomHeight/2 - playerHeight/2,
-				playerWidth,
-				playerHeight,
-			},
-		},
-		room: buildLayout(protocol.LookResponse{
-			Room: protocol.Room{
-				ID:          "loc.hall",
-				Name:        "Hall",
-				Description: "hall of campus",
-				Exits: map[direction.Direction]string{
-					direction.North: "loc.cluster1",
-					direction.East:  "loc.cluster1",
-					direction.South: "loc.cluster1",
-					direction.West:  "loc.cluster1",
-					"up":            "loc.cluster1",
-				},
-			},
-			Players: []string{"tester", "fake"},
-			Items:   []string{"item.coffee", "item.usb_key"},
-			NPCs:    []string{"npc.security_guard"},
-		}),
+	m := &menuScreen{
+		addr:  addr,
 		debug: debug,
 		fonts: f,
 	}
 
 	g := &game{
-		addr:    addr,
-		debug:   debug,
-		current: ps,
-		fonts:   f,
+		current: m,
 	}
 	if err := ebiten.RunGame(g); err != nil {
 		return fmt.Errorf("gui: run game: %w", err)

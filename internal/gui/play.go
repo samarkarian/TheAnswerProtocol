@@ -8,6 +8,8 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/samarkarian/TheAnswerProtocol/internal/direction"
+	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
 type playScreen struct {
@@ -15,6 +17,38 @@ type playScreen struct {
 	room  roomLayout
 	debug bool
 	fonts fonts
+}
+
+func newPlayScreen(f fonts, debug bool) *playScreen {
+	return &playScreen{
+		p: player{
+			rect{
+				defaultRoomTopX + defaultRoomWidth/2 - playerWidth/2,
+				defaultRoomTopY + defaultRoomHeight/2 - playerHeight/2,
+				playerWidth,
+				playerHeight,
+			},
+		},
+		room: buildLayout(protocol.LookResponse{
+			Room: protocol.Room{
+				ID:          "loc.hall",
+				Name:        "Hall",
+				Description: "hall of campus",
+				Exits: map[direction.Direction]string{
+					direction.North: "loc.cluster1",
+					direction.East:  "loc.cluster1",
+					direction.South: "loc.cluster1",
+					direction.West:  "loc.cluster1",
+					"up":            "loc.cluster1",
+				},
+			},
+			Players: []string{"tester", "fake"},
+			Items:   []string{"item.coffee", "item.usb_key"},
+			NPCs:    []string{"npc.security_guard"},
+		}),
+		debug: debug,
+		fonts: f,
+	}
 }
 
 func (ps *playScreen) update() (screen, error) {
