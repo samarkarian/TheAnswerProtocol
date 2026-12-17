@@ -10,8 +10,9 @@ import (
 
 func run() int {
 	addr := flag.String("addr", "localhost:4243", "server address")
+	debug := flag.Bool("debug", false, "enable debug mode")
 	flag.Parse()
-	if err := gui.Run(*addr); err != nil {
+	if err := gui.Run(*addr, *debug); err != nil {
 		fmt.Fprintln(os.Stderr, "tap:", err)
 		return 1
 	}

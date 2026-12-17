@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/samarkarian/TheAnswerProtocol/internal/direction"
 	"github.com/samarkarian/TheAnswerProtocol/internal/gui/assets"
@@ -23,8 +24,13 @@ const (
 type game struct {
 	addr string
 
+	titleFace *text.GoTextFace
+	txtFace   *text.GoTextFace
+
 	room roomLayout
 	p    player
+
+	debug bool
 }
 
 func (g *game) Update() error {
@@ -41,8 +47,15 @@ func (g *game) Update() error {
 	return nil
 }
 
-func fillRect(screen *ebiten.Image, r rect, color color.Color) {
-	vector.FillRect(screen, float32(r.x), float32(r.y), float32(r.w), float32(r.h), color, true)
+func fillRect(screen *ebiten.Image, r rect, c color.Color) {
+	vector.FillRect(screen, float32(r.x), float32(r.y), float32(r.w), float32(r.h), c, true)
+}
+
+func drawLabel(screen *ebiten.Image, e entity, face *text.GoTextFace) {
+	op := &text.DrawOptions{}
+	op.GeoM.Translate(e.r.x+e.r.w/2, e.r.y-face.Size)
+	op.PrimaryAlign = text.AlignCenter
+	text.Draw(screen, e.id, face, op)
 }
 
 func (g *game) Draw(screen *ebiten.Image) {
@@ -55,16 +68,44 @@ func (g *game) Draw(screen *ebiten.Image) {
 	}
 	for _, e := range g.room.players {
 		fillRect(screen, e.r, color.RGBA{0, 0, 255, 255})
+		drawLabel(screen, e, g.txtFace)
 	}
 	for _, e := range g.room.items {
 		fillRect(screen, e.r, color.RGBA{0, 255, 0, 255})
+		drawLabel(screen, e, g.txtFace)
 	}
 	for _, e := range g.room.npcs {
 		fillRect(screen, e.r, color.RGBA{255, 255, 0, 255})
+		drawLabel(screen, e, g.txtFace)
 	}
-	vector.FillRect(screen, float32(g.p.r.x), float32(g.p.r.y), float32(g.p.r.w), float32(g.p.r.h), color.RGBA{255, 0, 0, 255}, true)
-	ebitenutil.DebugPrint(screen, fmt.Sprintf("TPS: %.0f\nFPS: %.0f\naddr: %s\nx, y: %.2f, %.2f",
-		ebiten.ActualTPS(), ebiten.ActualFPS(), g.addr, g.p.r.x, g.p.r.y))
+	fillRect(screen, g.p.r, color.RGBA{255, 0, 0, 255})
+
+	op := &text.DrawOptions{}
+	op.PrimaryAlign = text.AlignCenter
+	op.GeoM.Translate(screenWidth/2, 0)
+	text.Draw(screen, g.room.name, g.titleFace, op)
+
+	op.GeoM.Translate(0, g.titleFace.Size+10)
+	text.Draw(screen, g.room.description, g.txtFace, op)
+
+	if len(g.room.extraExits) > 0 {
+		op := &text.DrawOptions{}
+		op.LineSpacing = g.txtFace.Size
+		op.SecondaryAlign = text.AlignEnd
+		op.GeoM.Translate(0, screenHeight)
+		exits := []string{"Additional exits:"}
+		for _, extra := range g.room.extraExits {
+			exits = append(exits, "    -"+string(extra.dir)+": "+extra.to)
+		}
+		text.Draw(screen, strings.Join(exits, "\n"), g.txtFace, op)
+	}
+
+	if g.debug {
+		op := &text.DrawOptions{}
+		op.LineSpacing = g.txtFace.Size
+		text.Draw(screen, fmt.Sprintf("TPS: %.0f\nFPS: %.0f\naddr: %s\nx, y: %.2f, %.2f\nCurrent room: %s",
+			ebiten.ActualTPS(), ebiten.ActualFPS(), g.addr, g.p.r.x, g.p.r.y, g.room.id), g.txtFace, op)
+	}
 }
 
 func (g *game) Layout(_, _ int) (int, int) {
@@ -73,9 +114,10 @@ func (g *game) Layout(_, _ int) (int, int) {
 
 // Run runs a graphical user interface.
 // addr is the server address, pre-fills the server address field of the main menu.
+// debug is a flag, it turns on useful informations for development.
 // It blocks until the window is closed. It returns nil if the user exits normally.
 // Run must be called from the main thread.
-func Run(addr string) error {
+func Run(addr string, debug bool) error {
 	_, img, err := assets.Image("icon.png")
 	if err != nil {
 		return err
@@ -85,8 +127,20 @@ func Run(addr string) error {
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowSize(screenWidth, screenHeight)
 
+	txtSrc, err := assets.Font()
+	if err != nil {
+		return err
+	}
+	titleSrc, err := assets.TitleFont()
+	if err != nil {
+		return err
+	}
+
 	g := &game{
-		addr: addr,
+		addr:      addr,
+		debug:     debug,
+		txtFace:   &text.GoTextFace{Source: txtSrc, Size: 18},
+		titleFace: &text.GoTextFace{Source: titleSrc, Size: 32},
 		p: player{
 			rect{
 				defaultRoomTopX + defaultRoomWidth/2 - playerWidth/2,
@@ -105,6 +159,11 @@ func Run(addr string) error {
 					direction.East:  "loc.cluster1",
 					direction.South: "loc.cluster1",
 					direction.West:  "loc.cluster1",
+					"up":            "loc.cluster1",
+					"up1":           "loc.cluster1",
+					"u2p1":          "loc.cluster1",
+					"up71":          "loc.cluster1",
+					"u7p1":          "loc.cluster1",
 				},
 			},
 			Players: []string{"tester", "fake"},

@@ -3,6 +3,7 @@
 package assets
 
 import (
+	"bytes"
 	"embed"
 	"fmt"
 	"image"
@@ -10,6 +11,9 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"golang.org/x/image/font/gofont/gobold"
+	"golang.org/x/image/font/gofont/goregular"
 )
 
 //go:embed icon.png images
@@ -29,4 +33,24 @@ func Image(path string) (*ebiten.Image, image.Image, error) {
 	}
 
 	return eImg, img, nil
+}
+
+// TitleFont loads the title font and returns the TextFaceSource ready to use.
+// The loaded title font is gobold.
+func TitleFont() (*text.GoTextFaceSource, error) {
+	txtSrc, err := text.NewGoTextFaceSource(bytes.NewReader(gobold.TTF))
+	if err != nil {
+		return nil, fmt.Errorf("assets: load title font: %w", err)
+	}
+	return txtSrc, nil
+}
+
+// Font loads the font and returns the TextFaceSource ready to use.
+// The loaded font is goregular.
+func Font() (*text.GoTextFaceSource, error) {
+	txtSrc, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	if err != nil {
+		return nil, fmt.Errorf("assets: load font: %w", err)
+	}
+	return txtSrc, nil
 }

@@ -43,12 +43,15 @@ type entity struct {
 }
 
 type roomLayout struct {
-	walls      []rect // solid parts only: the door openings are gaps
-	doors      []door
-	npcs       []entity
-	items      []entity
-	players    []entity
-	extraExits []door // directions that have no wall (up, down…): no rect, HUD buttons
+	id          string
+	name        string
+	description string
+	walls       []rect // solid parts only: the door openings are gaps
+	doors       []door
+	npcs        []entity
+	items       []entity
+	players     []entity
+	extraExits  []door // directions that have no wall (up, down…): no rect, HUD buttons
 }
 
 func placeEntities(entities []entity, baseX, baseY, width, gap int) {
@@ -78,7 +81,11 @@ func splitWall(wall rect, vertical bool, doorSize float64) (before, opening, aft
 }
 
 func buildLayout(look protocol.LookResponse) roomLayout {
-	layout := roomLayout{}
+	layout := roomLayout{
+		id:          look.Room.ID,
+		name:        look.Room.Name,
+		description: look.Room.Description,
+	}
 	for _, player := range look.Players {
 		layout.players = append(layout.players, entity{
 			id: player,
