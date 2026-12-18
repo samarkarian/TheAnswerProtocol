@@ -90,7 +90,13 @@ func Run(addr string, debug bool) error {
 	g := &game{
 		current: newMenuScreen(addr, f, debug),
 	}
-	if err := ebiten.RunGame(g); err != nil {
+	err = ebiten.RunGame(g)
+	ps, ok := g.current.(*playScreen)
+	if ok {
+		// TODO: send QUIT
+		_ = ps.c.Close()
+	}
+	if err != nil {
 		return fmt.Errorf("gui: run game: %w", err)
 	}
 	return nil

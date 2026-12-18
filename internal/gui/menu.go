@@ -1,15 +1,26 @@
 package gui
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"image/color"
 	"net"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/samarkarian/TheAnswerProtocol/internal/client"
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
+
+type connectResult struct {
+	c   *client.Client
+	err error
+}
+
+const connectTimeout = 5 * time.Second
 
 type menuScreen struct {
 	addr       string
@@ -17,6 +28,8 @@ type menuScreen struct {
 	fonts      fonts
 	fields     []textField
 	connectBtn rect
+
+	pending chan connectResult
 
 	focus         int // index of the focused field, -1 if none
 	displayCursor bool
@@ -47,6 +60,7 @@ func newMenuScreen(addr string, f fonts, debug bool) *menuScreen {
 }
 
 const (
+	errGeneral    = -1
 	fieldAddr     = 0
 	fieldUsername = 1
 )
@@ -81,6 +95,9 @@ func (m *menuScreen) updateTyping(field *textField) {
 }
 
 func (m *menuScreen) submit() (screen, error) {
+	if m.pending != nil {
+		return m, nil
+	}
 	_, _, err := net.SplitHostPort(string(m.fields[fieldAddr].value))
 	if err != nil {
 		m.err = err.Error()
@@ -94,12 +111,48 @@ func (m *menuScreen) submit() (screen, error) {
 		m.errIndex = fieldUsername
 		return m, nil
 	}
+
+	addr := string(m.fields[fieldAddr].value)
+	name := string(m.fields[fieldUsername].value)
+	ch := make(chan connectResult, 1)
+	m.pending = ch
 	m.err = ""
-	m.errIndex = 0
-	return newPlayScreen(m.fonts, m.debug), nil
+	go func() {
+		c, err := client.Dial(addr)
+		if err != nil {
+			ch <- connectResult{c, err}
+			return
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), connectTimeout)
+		defer cancel()
+		err = c.Connect(ctx, name)
+		if err != nil {
+			_ = c.Close()
+			c = nil
+		}
+		ch <- connectResult{c, err}
+	}()
+	return m, nil
 }
 
 func (m *menuScreen) update() (screen, error) {
+	select {
+	case res := <-m.pending:
+		if res.err != nil {
+			var se *client.ServerError
+			m.errIndex = errGeneral
+			if errors.As(res.err, &se) {
+				m.err = se.Message
+			} else {
+				m.err = res.err.Error()
+			}
+		} else {
+			return newPlayScreen(res.c, m.fonts, m.debug), nil
+		}
+		m.pending = nil
+	default:
+	}
+
 	m.updateFocus()
 	if m.focus >= 0 {
 		m.updateTyping(&m.fields[m.focus])
@@ -114,14 +167,12 @@ func (m *menuScreen) update() (screen, error) {
 	if inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter) {
 		return m.submit()
 	}
-
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		x, y := ebiten.CursorPositionF()
 		if m.connectBtn.contains(x, y) {
 			return m.submit()
 		}
 	}
-
 	return m, nil
 }
 
@@ -156,7 +207,18 @@ func (m *menuScreen) draw(dst *ebiten.Image) {
 			fillRect(dst, rect{field.r.x + w, textY, 2, m.fonts.txtFace.Size}, color.RGBA{255, 255, 255, 255})
 		}
 	}
-	drawButton(dst, "CONNECT", m.connectBtn, m.fonts.titleFace, color.RGBA{20, 20, 20, 255}, color.RGBA{255, 255, 255, 255})
+	if m.errIndex == errGeneral && m.err != "" {
+		op := &text.DrawOptions{}
+		op.ColorScale.ScaleWithColor(color.RGBA{255, 0, 0, 255})
+		op.SecondaryAlign = text.AlignEnd
+		op.GeoM.Translate(m.connectBtn.x, m.connectBtn.y)
+		text.Draw(dst, m.err, m.fonts.txtFace, op)
+	}
+	connectTxt := "CONNECT"
+	if m.pending != nil {
+		connectTxt = "CONNECTING"
+	}
+	drawButton(dst, connectTxt, m.connectBtn, m.fonts.titleFace, color.RGBA{20, 20, 20, 255}, color.RGBA{255, 255, 255, 255})
 	op := &text.DrawOptions{}
 	op.PrimaryAlign = text.AlignCenter
 	op.GeoM.Translate(screenWidth/2, 20)

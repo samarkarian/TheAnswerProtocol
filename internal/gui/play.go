@@ -8,19 +8,23 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/samarkarian/TheAnswerProtocol/internal/client"
 	"github.com/samarkarian/TheAnswerProtocol/internal/direction"
 	"github.com/samarkarian/TheAnswerProtocol/internal/protocol"
 )
 
 type playScreen struct {
+	c *client.Client
+
 	p     player
 	room  roomLayout
 	debug bool
 	fonts fonts
 }
 
-func newPlayScreen(f fonts, debug bool) *playScreen {
+func newPlayScreen(c *client.Client, f fonts, debug bool) *playScreen {
 	return &playScreen{
+		c: c,
 		p: player{
 			rect{
 				defaultRoomTopX + defaultRoomWidth/2 - playerWidth/2,
@@ -110,7 +114,7 @@ func (ps *playScreen) draw(dst *ebiten.Image) {
 	if ps.debug {
 		op := &text.DrawOptions{}
 		op.LineSpacing = ps.fonts.txtFace.Size
-		text.Draw(dst, fmt.Sprintf("TPS: %.0f\nFPS: %.0f\nx, y: %.2f, %.2f\nCurrent room: %s",
-			ebiten.ActualTPS(), ebiten.ActualFPS(), ps.p.r.x, ps.p.r.y, ps.room.id), ps.fonts.txtFace, op)
+		text.Draw(dst, fmt.Sprintf("TPS: %.0f\nFPS: %.0f\nx, y: %.2f, %.2f\nCurrent room: %s\nClient name: %s",
+			ebiten.ActualTPS(), ebiten.ActualFPS(), ps.p.r.x, ps.p.r.y, ps.room.id, ps.c.Name()), ps.fonts.txtFace, op)
 	}
 }
