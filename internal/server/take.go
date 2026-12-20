@@ -11,6 +11,7 @@ import (
 )
 
 func removeEntity(entity []string, target string) []string {
+
 	result := []string{}
 
 	for _, item := range entity {

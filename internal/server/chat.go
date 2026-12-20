@@ -38,13 +38,26 @@ func chat(cmdArgs string, player *Player, registry *Registry) {
 	case protocol.ScopeRoom:
 		targetPlayers = registry.getPlayersInRoom(player.currentRoom)
 	case protocol.ScopeGroup:
-		if _, err := fmt.Fprint(player.conn, protocol.FormatErr(protocol.ErrNotInGroup)); err != nil {
-			fmt.Fprintln(os.Stderr, err)
+		if player.inGroup {
+			registry.groupMu.Lock()
+			targetPlayers = removePlayer(player.groupPlayer.members, player)
+			registry.groupMu.Unlock()
+			if len(targetPlayers) == 0 {
+				response := protocol.FormatErr(protocol.ErrOnlyGroupMember)
+				if _, err := fmt.Fprint(player.conn, response); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					return
+				}
+				return
+			}
+		} else {
+			response := protocol.FormatErr(protocol.ErrNotInGroup)
+			if _, err := fmt.Fprint(player.conn, response); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return
+			}
+			return
 		}
-		return
-		//
-		// GROUP
-		//
 	}
 
 	if _, err := fmt.Fprint(player.conn, okMsg); err != nil {

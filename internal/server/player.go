@@ -17,12 +17,29 @@ type Player struct {
 	attack      int
 	defense     int
 	target      string
+	quests      map[string]*activeQuest
+	groupPlayer *GroupPlayer
+	inGroup     bool
+}
+
+type activeQuest struct {
+	status string
+	count  int
+}
+
+type GroupPlayer struct {
+	id            string
+	leader        string
+	members       []*Player
+	pendingInvite []*Player
 }
 
 func newPlayer(conn net.Conn) *Player {
 	return &Player{
 		conn:      conn,
 		inventory: []string{},
+		quests:    make(map[string]*activeQuest),
+		inGroup:   false,
 	}
 }
 
@@ -38,6 +55,21 @@ func getPlayers(registry *Registry) []*Player {
 	}
 
 	return allPlayers
+}
+
+func getSinglePlayer(registry *Registry, guest string) *Player {
+
+	registry.mu.RLock()
+	defer registry.mu.RUnlock()
+
+	for _, p := range registry.players {
+		if p.name == guest {
+			guestPlayer := p
+			return guestPlayer
+		}
+	}
+
+	return nil
 }
 
 func statsPlayers(registry *Registry) error {

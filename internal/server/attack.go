@@ -9,6 +9,40 @@ import (
 	"github.com/samarkarian/TheAnswerProtocol/internal/world"
 )
 
+func defeat(player *Player, quest *world.Quest, progress *activeQuest) (string, bool) {
+
+	progress.count += 1
+	if progress.count == quest.Count {
+		progress.status = protocol.FieldCompleted
+		player.inventory = append(player.inventory, quest.Reward)
+		return questEvent(quest.ID), true
+	}
+	return protocol.FieldEmpty, false
+}
+
+func questAttackEntity(gameServer *GameServer, player *Player, entity *world.NPC) (string, bool) {
+
+	var response string
+
+	for key, val := range player.quests {
+		quest, ok := gameServer.Game.Quest(key)
+		if !ok {
+			fmt.Fprintln(os.Stderr, ErrQuestNotFound)
+			continue
+		}
+		if quest.Target == entity.ID && val.status == protocol.FieldActive {
+			if quest.Type == world.QuestDefeat {
+				response, ok = defeat(player, quest, val)
+				if ok {
+					return response, true
+				}
+			}
+		}
+	}
+
+	return protocol.FieldEmpty, false
+}
+
 func respawnNpc(registry *Registry, timer int, enemy *Enemy, entity *world.NPC, room string) {
 
 	time.AfterFunc(time.Duration(timer)*time.Second, func() {
@@ -71,7 +105,9 @@ func combatEvent(event string, gameServer *GameServer, player *Player, alive boo
 	}
 }
 
-func handleEnemyDeath(gameServer *GameServer, entity *world.NPC, player *Player, enemy *Enemy) string {
+func handleEnemyDeath(gameServer *GameServer, entity *world.NPC, player *Player, enemy *Enemy) (string, string) {
+
+	questResponse, _ := questAttackEntity(gameServer, player, entity)
 
 	player.target = protocol.FieldEmpty
 	enemy.alive = false
@@ -81,7 +117,7 @@ func handleEnemyDeath(gameServer *GameServer, entity *world.NPC, player *Player,
 	}
 	respawnNpc(gameServer.Registry, entity.Respawn, enemy, entity, player.currentRoom)
 
-	return event
+	return event, questResponse
 }
 
 func handlePlayerDeath(gameServer *GameServer, player *Player) string {
@@ -116,7 +152,7 @@ func enemyRespawn(entity *world.NPC, registry *Registry, room string) {
 	respawnEvent(event, registry, room)
 }
 
-func damage(gameServer *GameServer, entity *world.NPC, player *Player, enemy *Enemy) (protocol.AttackResult, string, string) {
+func damage(gameServer *GameServer, entity *world.NPC, player *Player, enemy *Enemy) (protocol.AttackResult, string, string, string) {
 
 	player.target = entity.ID
 
@@ -170,24 +206,24 @@ func damage(gameServer *GameServer, entity *world.NPC, player *Player, enemy *En
 	}
 
 	if enemy.hp == 0 {
-		enemyEvent := handleEnemyDeath(gameServer, entity, player, enemy)
+		enemyEvent, questResponse := handleEnemyDeath(gameServer, entity, player, enemy)
 		gameServer.Registry.mu.Unlock()
-		return attackResult, event, enemyEvent
+		return attackResult, event, enemyEvent, questResponse
 	}
 	gameServer.Registry.mu.Unlock()
 
 	if player.hp == 0 {
 		playerEvent := handlePlayerDeath(gameServer, player)
-		return attackResult, event, playerEvent
+		return attackResult, event, playerEvent, protocol.FieldEmpty
 	}
 
-	return attackResult, event, protocol.FieldEmpty
+	return attackResult, event, protocol.FieldEmpty, protocol.FieldEmpty
 }
 
-func attack(gameServer *GameServer, npcId string, player *Player) (string, string, string) {
+func attack(gameServer *GameServer, npcId string, player *Player) (string, string, string, string) {
 
 	if protocol.ParseNoArgs(npcId) {
-		return protocol.FormatErr(protocol.ErrBadRequest), protocol.FieldEmpty, protocol.FieldEmpty
+		return protocol.FormatErr(protocol.ErrBadRequest), protocol.FieldEmpty, protocol.FieldEmpty, protocol.FieldEmpty
 	}
 
 	gameServer.Registry.mu.Lock()
@@ -195,21 +231,21 @@ func attack(gameServer *GameServer, npcId string, player *Player) (string, strin
 	dataNpc, ok := npcInRoom(gameServer, npcId, player)
 	if !ok {
 		gameServer.Registry.mu.Unlock()
-		return protocol.FormatErr(protocol.ErrNPCNotFound), protocol.FieldEmpty, protocol.FieldEmpty
+		return protocol.FormatErr(protocol.ErrNPCNotFound), protocol.FieldEmpty, protocol.FieldEmpty, protocol.FieldEmpty
 	}
 
 	if !dataNpc.Hostile {
 		gameServer.Registry.mu.Unlock()
-		return protocol.FormatErr(protocol.ErrNPCNotHostile), protocol.FieldEmpty, protocol.FieldEmpty
+		return protocol.FormatErr(protocol.ErrNPCNotHostile), protocol.FieldEmpty, protocol.FieldEmpty, protocol.FieldEmpty
 	}
 
-	attackResult, event, deathEvents := damage(gameServer, dataNpc, player, gameServer.Registry.enemies[dataNpc.ID])
+	attackResult, event, deathEvents, questResponse := damage(gameServer, dataNpc, player, gameServer.Registry.enemies[dataNpc.ID])
 
 	response, err := protocol.FormatOKJSON(attackResult)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		return protocol.FormatErr(protocol.ErrSendFailed), protocol.FieldEmpty, protocol.FieldEmpty
+		return protocol.FormatErr(protocol.ErrSendFailed), protocol.FieldEmpty, protocol.FieldEmpty, protocol.FieldEmpty
 	}
 
-	return response, event, deathEvents
+	return response, event, deathEvents, questResponse
 }
