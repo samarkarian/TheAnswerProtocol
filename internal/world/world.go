@@ -40,13 +40,14 @@ type Item struct {
 
 // NPC defines a NPC data
 type NPC struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	Dialogue    []string `json:"dialogue"`
-	Hostile     bool     `json:"hostile"`
-	Stats       *Stats   `json:"stats"`   // nil when the NPC has no stats; set for every hostile NPC
-	Respawn     int      `json:"respawn"` // delay before respawn
+	ID             string   `json:"id"`
+	Name           string   `json:"name"`
+	Description    string   `json:"description"`
+	Dialogue       []string `json:"dialogue"`
+	Hostile        bool     `json:"hostile"`
+	AvailableQuest bool     `json:"available_quest"`
+	Stats          *Stats   `json:"stats"`   // nil when the NPC has no stats; set for every hostile NPC
+	Respawn        int      `json:"respawn"` // delay before respawn
 }
 
 // QuestType is the kind of objective of a quest.

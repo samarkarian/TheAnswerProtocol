@@ -4,22 +4,23 @@ package protocol
 const MaxLineLen = 1024
 
 const (
-	CmdConnect   = "CONNECT"
-	CmdLook      = "LOOK"
-	CmdMove      = "MOVE"
-	CmdQuit      = "QUIT"
-	CmdChat      = "CHAT"
-	CmdWho       = "WHO"
-	CmdGroup     = "GROUP"
-	CmdTake      = "TAKE"
-	CmdDrop      = "DROP"
-	CmdUse       = "USE"
-	CmdInventory = "INVENTORY"
-	CmdTalk      = "TALK"
-	CmdAttack    = "ATTACK"
-	CmdStatus    = "STATUS"
-	CmdQuest     = "QUEST"
-	CmdQuests    = "QUESTS"
+	CmdConnect      = "CONNECT"
+	CmdLook         = "LOOK"
+	CmdMove         = "MOVE"
+	CmdQuit         = "QUIT"
+	CmdChat         = "CHAT"
+	CmdWho          = "WHO"
+	CmdGroup        = "GROUP"
+	CmdTake         = "TAKE"
+	CmdDrop         = "DROP"
+	CmdUse          = "USE"
+	CmdInventory    = "INVENTORY"
+	CmdTalk         = "TALK"
+	CmdAttack       = "ATTACK"
+	CmdStatus       = "STATUS"
+	CmdQuest        = "QUEST"
+	CmdQuests       = "QUESTS"
+	CmdAbandonQuest = "ABANDON_QUEST"
 )
 
 // CHAT scopes and events categories
@@ -28,6 +29,7 @@ const (
 	ScopeRoom   = "ROOM"
 	ScopeGroup  = "GROUP"
 	ScopeStats  = "STATS"
+	ScopePlayer = "PLAYER"
 )
 
 // PRESENCE actions
@@ -51,16 +53,19 @@ const (
 )
 
 const (
-	FieldRoom     = "room"
-	FieldPlayers  = "players"
-	FieldTaken    = "taken"
-	FieldDropped  = "dropped"
-	FieldItems    = "item"
-	FieldHealthy  = "healthy"
-	FieldCombat   = "combat"
-	FieldEmpty    = ""
-	FieldVictory  = "victory"
-	FieldDefeated = "defeated"
+	FieldRoom      = "room"
+	FieldPlayers   = "players"
+	FieldTaken     = "taken"
+	FieldDropped   = "dropped"
+	FieldItems     = "item"
+	FieldHealthy   = "healthy"
+	FieldCombat    = "combat"
+	FieldEmpty     = ""
+	FieldVictory   = "victory"
+	FieldDefeated  = "defeated"
+	FieldActive    = "active"
+	FieldCompleted = "completed"
+	FieldGroup     = "group"
 )
 
 const (
@@ -69,6 +74,8 @@ const (
 	EvtDefeated = "DEFEATED"
 	EvtRespawn  = "RESPAWN"
 )
+
+const QuestCompleted = "COMPLETED"
 
 // Kind is the type of a line sent by the server.
 // Its value is the keyword that starts the line.
@@ -85,6 +92,8 @@ const (
 
 // TypeChat is the type of a chat event.
 const TypeChat = "CHAT"
+
+const NewLeader = "NEW_LEADER"
 
 // ErrorCode struct contains the code and the associated error message
 type ErrorCode struct {
@@ -107,6 +116,8 @@ var (
 	ErrNPCNotHostile       = ErrorCode{405, "NPC_NOT_HOSTILE"}
 	ErrNoQuestAvailable    = ErrorCode{406, "NO_QUEST_AVAILABLE"}
 	ErrMaxItemsInInventory = ErrorCode{407, "MAX_ITEMS_IN_INVENTORY"}
+	ErrOnlyGroupMember     = ErrorCode{408, "ONLY_GROUP_MEMBER"}
+	ErrAlreadyInPending    = ErrorCode{409, "ALREADY_IN_PENDING"}
 	ErrConnectionFailed    = ErrorCode{900, "CONNECTION_FAILED"}
 	ErrSendFailed          = ErrorCode{901, "SEND_FAILED"}
 )

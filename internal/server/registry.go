@@ -9,6 +9,7 @@ var ErrNameAlreadyUsed = errors.New("name already used")
 
 type Registry struct {
 	mu      sync.RWMutex
+	groupMu sync.Mutex
 	players map[string]*Player
 	enemies map[string]*Enemy
 }

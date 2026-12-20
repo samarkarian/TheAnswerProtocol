@@ -56,6 +56,7 @@ func newNPC(id string, hostile bool) NPC {
 //	a: item.coffee, npc.guard
 //	b: item.badge, npc.staff
 //	c: item.machine (not obtainable)
+//	d: npc.clerk
 //	e: npc.rat (hostile)
 //	item.reward is only given by quests.
 func square() World {
@@ -69,6 +70,7 @@ func square() World {
 	rooms[0].Items, rooms[0].NPCs = []string{"item.coffee"}, []string{"npc.guard"}
 	rooms[1].Items, rooms[1].NPCs = []string{"item.badge"}, []string{"npc.staff"}
 	rooms[2].Items = []string{"item.machine"}
+	rooms[3].NPCs = []string{"npc.clerk"}
 	rooms[4].NPCs = []string{"npc.rat"}
 
 	return World{
@@ -84,6 +86,7 @@ func square() World {
 		NPCs: []NPC{
 			newNPC("npc.guard", false),
 			newNPC("npc.staff", false),
+			newNPC("npc.clerk", false),
 			newNPC("npc.rat", true),
 		},
 		Quests: []Quest{
@@ -96,7 +99,7 @@ func square() World {
 				Description: "Defeat the rat twice.", Target: "npc.rat", Count: 2, Reward: "item.reward",
 			},
 			{
-				ID: "quest.deliver", Giver: "npc.staff", Type: QuestDeliver,
+				ID: "quest.deliver", Giver: "npc.clerk", Type: QuestDeliver,
 				Description: "Bring the badge to the guard.", Target: "item.badge", To: "npc.guard",
 				Count: 1, Reward: "item.coffee",
 			},
@@ -559,7 +562,7 @@ func TestValidate(t *testing.T) {
 				find(t, w, "loc.b").NPCs = slices.Delete(find(t, w, "loc.b").NPCs, 0, 1)
 			},
 			wantErrs:  []error{ErrNotPlaced},
-			wantInMsg: []string{"npc.staff", "quest.fetch", "quest.deliver"},
+			wantInMsg: []string{"npc.staff", "quest.fetch"},
 		},
 		{
 			name: "unplaced item",
@@ -601,6 +604,21 @@ func TestValidate(t *testing.T) {
 			},
 			wantErrs:  []error{ErrNPCPlacedMoreThanOnce},
 			wantInMsg: []string{"npc.guard", "loc.a", "loc.d"},
+		},
+		{
+			name:      "npc gives two quests",
+			mutate:    func(t *testing.T, w *World) { findQuest(t, w, "quest.deliver").Giver = "npc.staff" },
+			wantErrs:  []error{ErrMoreThanOneQuest},
+			wantInMsg: []string{"npc.staff", "quest.fetch", "quest.deliver"},
+		},
+		{
+			name: "two quests with the same unknown giver",
+			mutate: func(t *testing.T, w *World) {
+				findQuest(t, w, "quest.fetch").Giver = "npc.nobody"
+				findQuest(t, w, "quest.deliver").Giver = "npc.nobody"
+			},
+			wantErrs: []error{ErrUnknownNPC},
+			notWant:  []error{ErrMoreThanOneQuest},
 		},
 		{
 			name:      "unplaced defeat target",
