@@ -12,3 +12,8 @@ func (r rect) intersects(other rect) bool {
 
 	return (oxMin < xMax && xMin < oxMax) && (oyMin < yMax && yMin < oyMax)
 }
+
+// contains returns true if coordinates (x and y) are contained by the rect.
+func (r rect) contains(x, y float64) bool {
+	return (x >= r.x && x < r.x+r.w) && (y >= r.y && y < r.y+r.h)
+}
