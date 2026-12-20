@@ -31,6 +31,7 @@ var (
 	ErrInvalidRespawn         = errors.New("world: respawn cannot be less than 0")
 	ErrEmptyDialogue          = errors.New("world: dialogue is empty")
 	ErrNPCPlacedMoreThanOnce  = errors.New("world: NPC is placed more than once")
+	ErrMoreThanOneQuest       = errors.New("world: NPC gives more than one quest")
 	ErrNotPlaced              = errors.New("world: not placed in rooms")
 )
 
@@ -205,6 +206,15 @@ func (w *World) validateNPC(npc *NPC) []error {
 	if len(rooms) > 1 {
 		errs = append(errs, fmt.Errorf("%w: %q in %s", ErrNPCPlacedMoreThanOnce, npc.ID, strings.Join(rooms, ", ")))
 	}
+	quests := []string{}
+	for i := range w.Quests {
+		if w.Quests[i].Giver == npc.ID {
+			quests = append(quests, w.Quests[i].ID)
+		}
+	}
+	if len(quests) > 1 {
+		errs = append(errs, fmt.Errorf("%w: %q gives %s", ErrMoreThanOneQuest, npc.ID, strings.Join(quests, ", ")))
+	}
 	return errs
 }
 
@@ -330,6 +340,7 @@ func (w *World) validateQuest(quest *Quest) []error {
 //   - the items and NPCs placed in a room exist
 //   - every NPC has at least one line of dialogue and a respawn delay
 //     that is not negative; a hostile NPC has stats; an NPC is placed at most once
+//     and gives at most one quest
 //   - all stats have a positive HP and no negative attack or defense,
 //     and the player has a positive respawn_hp
 //   - every quest has a known type, an existing giver NPC, an existing

@@ -11,20 +11,20 @@
         {
             "id": "loc.hall",
             "name": "Hall",
-            "description": "The main entrance of the campus. Students come and go through the glass doors.",
+            "description": "The main entrance of the campus. Students come and go through the glass doors. The Security Guard checks badges and collects signed forms.",
             "exits": {
                 "north": "loc.bocal",
                 "east": "loc.gaming_room",
                 "south": "loc.outside",
                 "west": "loc.wc"
             },
-            "items": ["item.meal_ticket"],
+            "items": [],
             "npcs": ["npc.security_guard"]
         },
         {
             "id": "loc.bocal",
             "name": "Bocal",
-            "description": "The staff office, full of screens and paperwork. Everyone calls it the Bocal.",
+            "description": "The staff office, full of screens and paperwork. Everyone calls it the Bocal. A staff member here may have a quest for anyone willing to help find a missing USB key.",
             "exits": {
                 "north": "loc.cluster",
                 "south": "loc.hall"
@@ -35,7 +35,7 @@
         {
             "id": "loc.cluster",
             "name": "Cluster",
-            "description": "Rows of iMacs hum quietly. Students stare at their code in silence.",
+            "description": "Rows of iMacs hum quietly. Students stare at their code in silence. Someone working here may need help with an important delivery.",
             "exits": {
                 "east": "loc.break_room",
                 "south": "loc.bocal"
@@ -46,7 +46,7 @@
         {
             "id": "loc.break_room",
             "name": "Break Room",
-            "description": "Old sofas and a vending machine. A good place to rest between two projects.",
+            "description": "Old sofas and a vending machine. A good place to rest between two projects. The janitor may have a quest for anyone willing to deal with a pest problem in the Lunch Room.",
             "exits": {
                 "east": "loc.lunch_room",
                 "west": "loc.cluster"
@@ -224,6 +224,7 @@
                 "Nothing to report at the entrance."
             ],
             "hostile": true,
+            "available_quest": false,
             "stats": {
                 "hp": 50,
                 "attack": 10,
@@ -239,7 +240,8 @@
                 "Welcome to 42!",
                 "I lost my USB key somewhere in the Cluster."
             ],
-            "hostile": false
+            "hostile": false,
+            "available_quest": true
         },
         {
             "id": "npc.peer_tutor",
@@ -249,7 +251,8 @@
                 "Stuck on your project? Ask a peer.",
                 "Could you bring this form to the Security Guard?"
             ],
-            "hostile": false
+            "hostile": false,
+            "available_quest": true
         },
         {
             "id": "npc.janitor",
@@ -259,7 +262,8 @@
                 "A giant cockroach lives in the Lunch Room.",
                 "Don't touch the vending machine, it eats coins."
             ],
-            "hostile": false
+            "hostile": false,
+            "available_quest": true
         },
         {
             "id": "npc.giant_cockroach",
@@ -267,6 +271,7 @@
             "description": "A cockroach the size of a cat, with shiny brown wings.",
             "dialogue": ["Skrrr!"],
             "hostile": true,
+            "available_quest": false,
             "stats": {
                 "hp": 30,
                 "attack": 8,
