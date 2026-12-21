@@ -94,7 +94,7 @@ func Run(addr string, debug bool) error {
 	ps, ok := g.current.(*playScreen)
 	if ok {
 		// TODO: send QUIT
-		_ = ps.c.Close()
+		_ = ps.net.c.Close()
 	}
 	if err != nil {
 		return fmt.Errorf("gui: run game: %w", err)

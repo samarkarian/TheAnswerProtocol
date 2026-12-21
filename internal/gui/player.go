@@ -1,6 +1,10 @@
 package gui
 
-import "math"
+import (
+	"math"
+
+	"github.com/samarkarian/TheAnswerProtocol/internal/direction"
+)
 
 type player struct {
 	r rect
@@ -62,4 +66,33 @@ func (p *player) move(up, down, left, right bool, walls []rect) {
 		}
 		p.r.y = y
 	}
+}
+
+func (p *player) spawnPoint(layout roomLayout, from direction.Direction) {
+	if from == "" {
+		p.r.x = screenWidth/2 - p.r.w/2
+		p.r.y = screenHeight/2 - p.r.h/2
+		return
+	}
+	for _, door := range layout.doors {
+		if door.dir == from {
+			switch door.dir {
+			case direction.North:
+				p.r.x = door.r.x + door.r.w/2 - p.r.w/2
+				p.r.y = door.r.y + door.r.h
+			case direction.East:
+				p.r.x = door.r.x - p.r.w
+				p.r.y = door.r.y + door.r.h/2 - p.r.h/2
+			case direction.South:
+				p.r.x = door.r.x + door.r.w/2 - p.r.w/2
+				p.r.y = door.r.y - p.r.h
+			case direction.West:
+				p.r.x = door.r.x + door.r.w
+				p.r.y = door.r.y + door.r.h/2 - p.r.h/2
+			}
+			return
+		}
+	}
+	p.r.x = screenWidth/2 - p.r.w/2
+	p.r.y = screenHeight/2 - p.r.h/2
 }
